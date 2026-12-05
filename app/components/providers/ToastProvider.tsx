@@ -1,4 +1,4 @@
-import type React from 'react';
+import type React from 'react'
 import { createContext, useContext, useState, useCallback } from 'react'
 import { MdInfoOutline, MdErrorOutline } from 'react-icons/md'
 
