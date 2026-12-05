@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Series } from '../types'
 import { getApiBaseUrl } from '../lib/config'
 import { SeriesGrid } from '../components/lists/SeriesGrid'
+import { SyoboiTitleRefresh } from '../components/lists/SyoboiTitleRefresh'
 import { MdArrowUpward, MdArrowDownward } from 'react-icons/md'
 
 const PAGE_SIZE = 30
@@ -120,6 +121,7 @@ export default function SeriesList({
           >
             放送時期から探す
           </Link>
+          <SyoboiTitleRefresh />
           <SortToggleButton
             sortOrder={sortOrder}
             onToggle={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
