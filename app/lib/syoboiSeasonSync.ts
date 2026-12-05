@@ -1,5 +1,4 @@
 export type TitleItem = {
-  TID: string
   Title: string
   TitleYomi?: string
   TitleEN?: string
@@ -10,14 +9,18 @@ export type TitleItem = {
   FirstCh?: string
   Comment?: string
 }
-export type TitleResponse = { Titles?: Record<string, TitleItem> }
+export type TitleResponse = { Titles?: Record<string, TitleItem> | null }
 export type Program = {
   Count?: string | number
   StTime?: string | number
   SubTitle?: string
+  SubTitle2?: string
   ProgComment?: string
 }
-export type ProgramResponse = { Programs?: Record<string, Program> | Program[] }
+export type ProgramResponse = {
+  Programs?: Record<string, Program> | Program[] | null
+  SubTitles?: Record<string, Record<string, string>> | null
+}
 export type TitleResult = {
   tid: number
   title: string
@@ -51,44 +54,6 @@ export function titleScore(query: string, result: TitleResult) {
 
 export function toNumber(value?: string) {
   return value ? Number(value) : 0
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Syoboi API error: ${response.status}`)
-  return response.json()
-}
-
-function fetchJsonp<T>(url: string): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const callbackName = `syoboiJsonp_${Date.now()}_${Math.floor(Math.random() * 1000)}`
-    const jsonpWindow = window as unknown as Window & Record<string, (data: T) => void>
-    const script = document.createElement('script')
-    const cleanup = () => {
-      delete jsonpWindow[callbackName]
-      script.remove()
-    }
-    jsonpWindow[callbackName] = data => {
-      cleanup()
-      resolve(data)
-    }
-    script.onerror = () => {
-      cleanup()
-      reject(new Error('Syoboi JSONP error'))
-    }
-    script.src = url.includes('callback=')
-      ? url
-      : `${url}${url.includes('?') ? '&' : '?'}callback=${callbackName}`
-    document.body.appendChild(script)
-  })
-}
-
-export async function fetchSyoboi<T>(url: string) {
-  try {
-    return await fetchJson<T>(url)
-  } catch {
-    return fetchJsonp<T>(url)
-  }
 }
 
 export function findProgram(data: ProgramResponse, expectedCount: number): Program | null {
