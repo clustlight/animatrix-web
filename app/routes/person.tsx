@@ -2,6 +2,7 @@ import { Link, redirect } from 'react-router'
 import { useState } from 'react'
 import { CatalogFilters } from '../components/catalog/CatalogFilters'
 import { CatalogResults } from '../components/catalog/CatalogResults'
+import { CatalogProfile } from '../components/catalog/CatalogProfile'
 import { catalogPersonPath, requestCatalog } from '../lib/catalog'
 import type { CatalogPerson } from '../lib/catalog'
 import type { Route } from './+types/person'
@@ -49,6 +50,7 @@ export default function Person({ loaderData: person }: Route.ComponentProps) {
         {person.name}
         {person.disambiguation && `（${person.disambiguation}）`}
       </h1>
+      <CatalogProfile key={person.id} person={person} />
       <PersonNamesForm key={person.id} person={person} />
       <CatalogFilters pinnedPerson />
       <CatalogResults view='season' person={person.id} />
