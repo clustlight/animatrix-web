@@ -1,5 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react'
-import type { Season } from '../../types'
+import type { Season, SeriesTitles } from '../../types'
 import { EpisodeList } from '../lists/EpisodeList'
 import { SeasonTabs } from '../tabs/SeasonTabs'
 import { SeriesHeader } from '../headers/SeriesHeader'
@@ -12,13 +11,9 @@ export function SeriesPageContent({
   totalEpisodes,
   seasonPeriod,
   activePortraitUrl,
-  seriesTitle,
+  titles,
   seriesPortraitUrl,
-  editing,
-  title,
-  setTitle,
   editLoading,
-  setEditing,
   onTitleSave,
   onDeleteClick,
   deleteLoading,
@@ -33,14 +28,10 @@ export function SeriesPageContent({
   totalEpisodes: number
   seasonPeriod: string
   activePortraitUrl: string
-  seriesTitle: string
+  titles: SeriesTitles
   seriesPortraitUrl: string
-  editing: boolean
-  title: string
-  setTitle: Dispatch<SetStateAction<string>>
   editLoading: boolean
-  setEditing: Dispatch<SetStateAction<boolean>>
-  onTitleSave: () => void
+  onTitleSave: (titles: Partial<SeriesTitles>) => Promise<boolean>
   onDeleteClick: () => void
   deleteLoading: boolean
   onMoveClick: () => void
@@ -54,12 +45,9 @@ export function SeriesPageContent({
       <div className='grid h-full gap-5 md:gap-8 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] overflow-y-auto'>
         <div className='flex flex-col gap-4 lg:overflow-y-auto lg:pr-6 min-w-0'>
           <SeriesHeader
-            editing={editing}
-            title={title}
-            setTitle={setTitle}
+            titles={titles}
             editLoading={editLoading}
-            setEditing={setEditing}
-            handleTitleSave={onTitleSave}
+            onTitleSave={onTitleSave}
             totalSeasons={seasons.length}
             totalEpisodes={totalEpisodes}
             onDeleteClick={onDeleteClick}
@@ -67,7 +55,6 @@ export function SeriesPageContent({
             onMoveClick={onMoveClick}
             moveLoading={moveLoading}
             portraitUrl={activePortraitUrl}
-            originalTitle={seriesTitle}
           />
           <SeasonTabs
             seasons={seasons}

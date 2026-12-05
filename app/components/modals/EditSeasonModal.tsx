@@ -30,6 +30,8 @@ function getSeasonMetadata(season?: Season): SeasonMetadata {
   return {
     season_title: season?.season_title ?? '',
     season_title_yomi: season?.season_title_yomi ?? '',
+    season_title_en: season?.season_title_en ?? '',
+    season_short_title: season?.season_short_title ?? '',
     season_number: season?.season_number ?? 0,
     shoboi_tid: season?.shoboi_tid ?? 0,
     description: season?.description ?? '',

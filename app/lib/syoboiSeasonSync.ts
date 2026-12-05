@@ -2,6 +2,7 @@ export type TitleItem = {
   Title: string
   TitleYomi?: string
   TitleEN?: string
+  ShortTitle?: string
   FirstYear?: string
   FirstMonth?: string
   FirstEndYear?: string

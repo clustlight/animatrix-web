@@ -19,6 +19,8 @@ export interface Season {
   season_id: string
   season_title: string
   season_title_yomi: string
+  season_title_en: string
+  season_short_title: string
   season_number: number
   shoboi_tid: number
   description: string
@@ -35,16 +37,21 @@ export interface Series {
   title: string
   title_yomi: string
   title_en: string
+  aliases?: string[]
   description: string
   thumbnail_url: string
   portrait_url: string
   seasons?: Season[]
 }
 
+export type SeriesTitles = Pick<Series, 'title' | 'title_yomi' | 'title_en' | 'aliases'>
+
 export type SeasonMetadata = Pick<
   Season,
   | 'season_title'
   | 'season_title_yomi'
+  | 'season_title_en'
+  | 'season_short_title'
   | 'season_number'
   | 'shoboi_tid'
   | 'description'

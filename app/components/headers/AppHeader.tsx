@@ -1,62 +1,30 @@
-import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { Search } from '../search/Search'
 
-export function AppHeader({
-  searchValue,
-  onSearchChange,
-  onSearchKeyDown,
-  onToggleTheme
-}: {
-  searchValue: string
-  onSearchChange: (value: string) => void
-  onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
-  onToggleTheme: () => void
-}) {
+export function AppHeader({ onToggleTheme }: { onToggleTheme: () => void }) {
   return (
-    <>
-      <div
-        className='fixed top-0 left-0 z-40 w-screen border-b border-border bg-background/90 shadow-md backdrop-blur-md'
-        style={{ minHeight: '70px', height: '70px' }}
-      />
+    <header className='fixed inset-x-0 top-0 z-40 flex h-[70px] items-center justify-between gap-2 border-b border-border bg-background/90 px-2 shadow-md backdrop-blur-md sm:px-5 md:px-8'>
       <nav
         aria-label='Main navigation'
-        className='fixed top-3 left-2 z-50 flex h-10.5 items-center gap-4 md:left-8'
+        className='flex h-10.5 shrink-0 items-center gap-1 sm:gap-4'
       >
         <Link
           to='/'
-          className='flex cursor-pointer select-none items-center text-lg font-bold text-foreground transition-colors hover:text-primary md:text-xl'
-          style={{
-            textShadow: '0 2px 8px #0008',
-            padding: '0.25rem 0.75rem',
-            borderRadius: '0.5rem',
-            height: '42px'
-          }}
+          className='flex h-full cursor-pointer select-none items-center rounded-lg px-1.5 font-bold text-foreground transition-colors hover:text-primary sm:px-3 sm:text-lg md:text-xl'
           aria-label='Go to home'
         >
           animatrix
         </Link>
         <Link
           to='/series'
-          className='flex items-center rounded px-3 py-1 font-semibold text-muted-foreground transition-colors hover:text-foreground'
-          style={{
-            textShadow: '0 2px 8px #0008',
-            padding: '0.25rem 0.75rem',
-            borderRadius: '0.5rem',
-            height: '42px'
-          }}
+          className='flex h-full items-center rounded-lg px-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:px-3 sm:text-base'
           aria-label='Go to series list'
         >
           Series
         </Link>
       </nav>
-      <div className='fixed top-3 right-5 left-auto z-40 flex h-[42px] w-1/3 min-w-50 max-w-sm items-center gap-2'>
-        <Search
-          value={searchValue}
-          onChange={event => onSearchChange(event.target.value)}
-          onKeyDown={onSearchKeyDown}
-          placeholder='Search'
-        />
+      <div className='flex h-[42px] min-w-0 max-w-sm flex-1 items-center gap-2 sm:w-1/3 sm:flex-none'>
+        <Search />
         <button
           type='button'
           className='h-full rounded border border-border bg-card/70 px-3 py-1 text-sm text-foreground transition-colors hover:bg-card hover:text-primary'
@@ -67,6 +35,6 @@ export function AppHeader({
           <span className='hidden dark:inline'>Light</span>
         </button>
       </div>
-    </>
+    </header>
   )
 }

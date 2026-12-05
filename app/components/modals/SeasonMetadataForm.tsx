@@ -36,6 +36,26 @@ export function SeasonMetadataForm({
           />
         </label>
         <label className='block space-y-1 text-sm'>
+          <span>英題</span>
+          <input
+            type='text'
+            value={metadata.season_title_en}
+            onChange={event => onChange('season_title_en', event.target.value)}
+            disabled={loading}
+            className='w-full rounded border border-border bg-background px-2 py-1 text-foreground'
+          />
+        </label>
+        <label className='block space-y-1 text-sm'>
+          <span>短縮タイトル</span>
+          <input
+            type='text'
+            value={metadata.season_short_title}
+            onChange={event => onChange('season_short_title', event.target.value)}
+            disabled={loading}
+            className='w-full rounded border border-border bg-background px-2 py-1 text-foreground'
+          />
+        </label>
+        <label className='block space-y-1 text-sm'>
           <span>シーズン番号</span>
           <input
             type='number'

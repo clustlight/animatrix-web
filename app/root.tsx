@@ -1,18 +1,10 @@
-import {
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-  isRouteErrorResponse,
-  useNavigate
-} from 'react-router'
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from 'react-router'
 
 import { ToastProvider } from './components/providers/ToastProvider'
 
 import type { Route } from './+types/root'
 import './app.css'
-import React from 'react'
+import type React from 'react'
 import { AppHeader } from './components/headers/AppHeader'
 import { useThemePreference } from './hooks/useThemePreference'
 
@@ -51,28 +43,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const [searchParams, setSearchParams] = React.useState('')
-  const navigate = useNavigate()
   const { toggleTheme } = useThemePreference()
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (
-      event.key === 'Enter' &&
-      !event.nativeEvent.isComposing &&
-      event.keyCode !== 229 &&
-      searchParams.trim()
-    ) {
-      navigate(`/search?q=${encodeURIComponent(searchParams.trim())}`)
-    }
-  }
 
   return (
     <div className='relative min-h-screen bg-background text-foreground'>
-      <AppHeader
-        searchValue={searchParams}
-        onSearchChange={setSearchParams}
-        onSearchKeyDown={handleKeyDown}
-        onToggleTheme={toggleTheme}
-      />
+      <AppHeader onToggleTheme={toggleTheme} />
       {/* Main content */}
       <div className='pt-20'>
         <Outlet />

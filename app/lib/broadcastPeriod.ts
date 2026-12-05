@@ -16,10 +16,19 @@ export function getBroadcastPath(year: number, quarter?: BroadcastQuarter) {
   return `/anime/${year}${quarter ? `/${quarter.slug}` : ''}`
 }
 
-export function getBroadcastSearchPath(keyword: string) {
+export function getBroadcastTitle(year: number, quarter?: BroadcastQuarter) {
+  return `${year}年${quarter ? ` ${quarter.label}` : ''}のアニメ`
+}
+
+export function getBroadcastSearchPeriod(keyword: string):
+  | {
+      year: number
+      quarter?: BroadcastQuarter
+    }
+  | undefined {
   const query = keyword.normalize('NFKC').trim()
   const annual = /^([1-9]\d{3})\s*(?:年(?:\s*(?:の\s*)?アニメ)?|(?:の\s*)?アニメ)$/u.exec(query)
-  if (annual) return getBroadcastPath(Number(annual[1]))
+  if (annual) return { year: Number(annual[1]) }
 
   const quarterly =
     /^([1-9]\d{3})\s*(?:年\s*)?(?:の\s*)?(?:([1-4])\s*q|q\s*([1-4])|([冬春夏秋]))(?:\s*(?:の\s*)?アニメ)?$/iu.exec(
@@ -31,5 +40,10 @@ export function getBroadcastSearchPath(keyword: string) {
   const index = seasonName
     ? '冬春夏秋'.indexOf(seasonName)
     : Number(numberBeforeQ ?? numberAfterQ) - 1
-  return getBroadcastPath(Number(year), broadcastQuarters[index])
+  return { year: Number(year), quarter: broadcastQuarters[index] }
+}
+
+export function getBroadcastSearchPath(keyword: string) {
+  const period = getBroadcastSearchPeriod(keyword)
+  return period && getBroadcastPath(period.year, period.quarter)
 }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import type { Season, SeasonMetadata } from '../types'
+import type { Season, SeasonMetadata, Series, SeriesTitles } from '../types'
 import { getApiBaseUrl } from '../lib/config'
 import { useToast } from '../components/providers/ToastProvider'
 
@@ -16,20 +16,16 @@ async function patchJson(url: string, body: unknown) {
 
 export function useSeriesActions({
   seriesId,
-  title,
   moveSeasonId,
   setSeasons,
   setEditSeasonTitle,
-  setEditing,
   setMoveModalOpen,
   setDeleteDialogOpen
 }: {
   seriesId: string
-  title: string
   moveSeasonId: string | null
   setSeasons: Dispatch<SetStateAction<Season[]>>
   setEditSeasonTitle: Dispatch<SetStateAction<string>>
-  setEditing: Dispatch<SetStateAction<boolean>>
   setMoveModalOpen: Dispatch<SetStateAction<boolean>>
   setDeleteDialogOpen: Dispatch<SetStateAction<boolean>>
 }) {
@@ -38,18 +34,27 @@ export function useSeriesActions({
   const [deleteLoading, setDeleteLoading] = useState(false)
   const { showToast } = useToast()
 
-  const saveTitle = useCallback(async () => {
-    setEditLoading(true)
-    try {
-      const baseUrl = await getApiBaseUrl()
-      await patchJson(`${baseUrl}/v1/series/${seriesId}`, { title })
-      setEditing(false)
-    } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : 'シリーズ名の更新に失敗しました', 'error')
-    } finally {
-      setEditLoading(false)
-    }
-  }, [seriesId, setEditing, showToast, title])
+  const saveTitle = useCallback(
+    async (titles: Partial<SeriesTitles>): Promise<Series | undefined> => {
+      setEditLoading(true)
+      try {
+        const baseUrl = await getApiBaseUrl()
+        const response = await patchJson(
+          `${baseUrl}/v1/series/${encodeURIComponent(seriesId)}`,
+          titles
+        )
+        return await response.json()
+      } catch (cause) {
+        showToast(
+          cause instanceof Error ? cause.message : 'シリーズ名の更新に失敗しました',
+          'error'
+        )
+      } finally {
+        setEditLoading(false)
+      }
+    },
+    [seriesId, showToast]
+  )
 
   const moveSeason = useCallback(
     async (targetSeriesId: string) => {

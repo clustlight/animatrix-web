@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useEffect, useState } from 'react'
-import type { Series } from '../types'
+import type { Series, SeriesTitles } from '../types'
 import type { Route } from './+types/series'
 import 'dayjs/locale/ja'
 import advancedFormat from 'dayjs/plugin/advancedFormat'
@@ -26,7 +26,7 @@ export async function clientLoader({ params }: Route.LoaderArgs) {
   const seriesId = params.seriesId
   try {
     const baseUrl = await getApiBaseUrl()
-    const res = await fetch(`${baseUrl}/v1/series/${seriesId}`, {
+    const res = await fetch(`${baseUrl}/v1/series/${encodeURIComponent(seriesId)}`, {
       headers: { 'Content-Type': 'application/json' }
     })
     if (!res.ok) throw new Error(`API error: ${res.status}`)
@@ -45,9 +45,12 @@ export default function Series({ loaderData }: Route.ComponentProps) {
     )
   }
 
-  const seriesData = loaderData as Series
-  const [editing, setEditing] = useState(false)
-  const [title, setTitle] = useState(seriesData.title)
+  return <SeriesPage key={loaderData.series_id} seriesData={loaderData as Series} />
+}
+
+function SeriesPage({ seriesData }: { seriesData: Series }) {
+  const [savedTitles, setSavedTitles] = useState<SeriesTitles>()
+  const titles = savedTitles ?? seriesData
   const {
     seasons,
     setSeasons,
@@ -75,17 +78,15 @@ export default function Series({ loaderData }: Route.ComponentProps) {
     editLoading,
     moveLoading,
     deleteLoading,
-    saveTitle: handleTitleSave,
+    saveTitle,
     moveSeason: handleMoveSeason,
     deleteSeries: handleDeleteSeries,
     updateSeasonInfo
   } = useSeriesActions({
     seriesId: seriesData.series_id,
-    title,
     moveSeasonId,
     setSeasons,
     setEditSeasonTitle,
-    setEditing,
     setMoveModalOpen,
     setDeleteDialogOpen
   })
@@ -102,7 +103,7 @@ export default function Series({ loaderData }: Route.ComponentProps) {
       document.body.style.overflow = previousOverflow
     }
   }, [])
-  const pageTitle = `${seriesData.title} | animatrix`
+  const pageTitle = `${titles.title} | animatrix`
   const editingSeason = seasons.find(season => season.season_id === editSeasonId)
   return (
     <main className='flex items-center justify-center pt-4 pb-4 min-h-[calc(100vh-5rem)]'>
@@ -115,14 +116,14 @@ export default function Series({ loaderData }: Route.ComponentProps) {
           totalEpisodes={totalEpisodes}
           seasonPeriod={seasonPeriod}
           activePortraitUrl={activePortraitUrl}
-          seriesTitle={seriesData.title}
+          titles={titles}
           seriesPortraitUrl={seriesData.portrait_url}
-          editing={editing}
-          title={title}
-          setTitle={setTitle}
           editLoading={editLoading}
-          setEditing={setEditing}
-          onTitleSave={handleTitleSave}
+          onTitleSave={async changes => {
+            const updated = await saveTitle(changes)
+            if (updated) setSavedTitles(updated)
+            return Boolean(updated)
+          }}
           onDeleteClick={() => setDeleteDialogOpen(true)}
           deleteLoading={deleteLoading}
           onMoveClick={() => handleMoveClick(seasons[activeSeason]?.season_id)}
@@ -153,7 +154,7 @@ export default function Series({ loaderData }: Route.ComponentProps) {
           seasonId={editSeasonId ?? ''}
           initialTitle={editSeasonTitle}
           initialSeason={editingSeason}
-          seriesTitle={seriesData.title}
+          seriesTitle={titles.title}
           onSave={updateSeasonInfo}
           episodes={editingSeason?.episodes ?? []}
           onDeleteEpisode={deleteEpisode}

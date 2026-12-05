@@ -56,6 +56,9 @@ export async function applySyoboiTitle(seasonId: string, selected: TitleResult):
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       season_title: selected.title,
+      season_title_yomi: item.TitleYomi?.trim() || selected.titleYomi.trim() || undefined,
+      season_title_en: item.TitleEN?.trim() || selected.titleEn.trim() || undefined,
+      season_short_title: item.ShortTitle?.trim() || undefined,
       shoboi_tid: selected.tid,
       description: item.Comment ?? '',
       first_year: toNumber(item.FirstYear) || selected.firstYear,

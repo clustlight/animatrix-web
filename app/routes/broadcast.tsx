@@ -5,6 +5,7 @@ import {
   broadcastQuarters,
   getBroadcastPath,
   getBroadcastQuarter,
+  getBroadcastTitle,
   type BroadcastQuarter
 } from '../lib/broadcastPeriod'
 import { getApiBaseUrl } from '../lib/config'
@@ -74,10 +75,7 @@ export default function Broadcast({ loaderData, params }: Route.ComponentProps) 
   }
   const displayedGroups = quarter ? [quarter] : [...broadcastQuarters, undefined]
   const count = quarter ? (groups.get(quarter)?.length ?? 0) : yearSeasons.length
-  const title =
-    year && !invalidPeriod
-      ? `${year}年${quarter ? ` ${quarter.label}` : ''}のアニメ`
-      : '放送時期から探す'
+  const title = year && !invalidPeriod ? getBroadcastTitle(year, quarter) : '放送時期から探す'
 
   return (
     <main className='mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10'>

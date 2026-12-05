@@ -1,13 +1,12 @@
+import { useState } from 'react'
 import { MdEdit, MdCheck, MdClose, MdDelete, MdSwapHoriz } from 'react-icons/md'
+import type { SeriesTitles } from '../../types'
 import { PortraitImage } from '../images/PortraitImage'
 
 type SeriesHeaderProps = {
-  editing: boolean
-  title: string
-  setTitle: (t: string) => void
+  titles: SeriesTitles
   editLoading: boolean
-  setEditing: (v: boolean) => void
-  handleTitleSave: () => void
+  onTitleSave: (titles: Partial<SeriesTitles>) => Promise<boolean>
   totalSeasons: number
   totalEpisodes: number
   onDeleteClick: () => void
@@ -15,90 +14,132 @@ type SeriesHeaderProps = {
   onMoveClick: () => void
   moveLoading: boolean
   portraitUrl: string
-  originalTitle: string
 }
 
 export function SeriesHeader({
-  editing,
-  title,
-  setTitle,
+  titles,
   editLoading,
-  setEditing,
-  handleTitleSave,
+  onTitleSave,
   totalSeasons,
   totalEpisodes,
   onDeleteClick,
   deleteLoading,
   onMoveClick,
   moveLoading,
-  portraitUrl,
-  originalTitle
+  portraitUrl
 }: SeriesHeaderProps) {
+  const [draft, setDraft] = useState<{
+    title: string
+    title_yomi: string
+    title_en: string
+    aliases: string
+  } | null>(null)
+  const { title } = titles
+  const fieldClass = 'w-full rounded border border-border bg-background px-2 py-1 text-foreground'
+
   return (
-    <div className='flex flex-col items-center gap-3 w-full sm:flex-row sm:items-center sm:justify-center sm:gap-4'>
-      <div className='w-32 h-48 sm:w-36 sm:h-52 md:w-40 md:h-56 relative shrink-0'>
-        <PortraitImage src={portraitUrl} alt={title} className='w-full h-full' />
+    <div className='flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-4'>
+      <div className='relative h-48 w-32 shrink-0 sm:h-52 sm:w-36 md:h-56 md:w-40'>
+        <PortraitImage src={portraitUrl} alt={title} className='h-full w-full' />
       </div>
-      <div className='min-w-0 w-full sm:flex-1 sm:max-w-md text-center'>
+      <div className='w-full min-w-0 text-center sm:max-w-md sm:flex-1'>
         <h1
-          className={`font-bold flex flex-wrap items-center justify-center gap-2 max-w-full wrap-break-word whitespace-normal ${
-            title.length > 40 ? 'text-base' : title.length > 24 ? 'text-lg' : 'text-2xl'
-          }`}
+          className={`flex flex-wrap items-center justify-center gap-2 wrap-break-word font-bold ${title.length > 40 ? 'text-base' : title.length > 24 ? 'text-lg' : 'text-2xl'}`}
         >
-          {editing ? (
-            <>
-              <input
-                type='text'
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                className='bg-background text-foreground border border-border px-2 py-1 rounded w-full max-w-full'
-                disabled={editLoading}
-              />
-              <button
-                onClick={handleTitleSave}
-                disabled={editLoading}
-                className='ml-2 text-green-400 cursor-pointer'
-                aria-label='save'
-              >
-                <MdCheck size={24} />
-              </button>
-              <button
-                onClick={() => {
-                  setEditing(false)
-                  setTitle(originalTitle)
-                }}
-                disabled={editLoading}
-                className='ml-1 text-red-400 cursor-pointer'
-                aria-label='cancel'
-              >
-                <MdClose size={24} />
-              </button>
-            </>
-          ) : (
-            <>
-              <span
-                className={`truncate block max-w-full wrap-break-word whitespace-normal text-center ${
-                  title.length > 40 ? 'text-base' : title.length > 24 ? 'text-lg' : 'text-2xl'
-                }`}
-              >
-                {title}
-              </span>
-              <button
-                onClick={() => setEditing(true)}
-                className='ml-2 text-primary cursor-pointer'
-                aria-label='編集'
-              >
-                <MdEdit size={22} />
-              </button>
-            </>
+          <span>{title}</span>
+          {!draft && (
+            <button
+              type='button'
+              onClick={() =>
+                setDraft({
+                  title,
+                  title_yomi: titles.title_yomi ?? '',
+                  title_en: titles.title_en ?? '',
+                  aliases: titles.aliases?.join('\n') ?? ''
+                })
+              }
+              className='ml-2 cursor-pointer text-primary'
+              aria-label='編集'
+            >
+              <MdEdit size={22} />
+            </button>
           )}
         </h1>
-        <div className='text-muted-foreground text-sm mt-1 text-center'>
+        {draft && (
+          <form
+            className='mt-3 space-y-2 text-left text-sm'
+            onSubmit={async event => {
+              event.preventDefault()
+              if (!draft.title.trim() || editLoading) return
+              const changes: Partial<SeriesTitles> = {}
+              for (const key of ['title', 'title_yomi', 'title_en'] as const) {
+                const value = draft[key].trim()
+                if (value !== (titles[key] ?? '')) changes[key] = value
+              }
+              const aliases = draft.aliases
+                .split(/\r?\n/)
+                .map(alias => alias.trim())
+                .filter(Boolean)
+              if (aliases.join('\n') !== (titles.aliases ?? []).join('\n'))
+                changes.aliases = aliases
+              const saved = Object.keys(changes).length === 0 || (await onTitleSave(changes))
+              if (saved) setDraft(null)
+            }}
+          >
+            <fieldset disabled={editLoading} className='space-y-2'>
+              {(
+                [
+                  ['title', '作品名'],
+                  ['title_yomi', '読み'],
+                  ['title_en', '英題']
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className='block'>
+                  <span>{label}</span>
+                  <input
+                    type='text'
+                    value={draft[key]}
+                    onChange={event => setDraft({ ...draft, [key]: event.target.value })}
+                    className={fieldClass}
+                  />
+                </label>
+              ))}
+              <label className='block'>
+                <span>別名（1行に1件）</span>
+                <textarea
+                  rows={3}
+                  value={draft.aliases}
+                  onChange={event => setDraft({ ...draft, aliases: event.target.value })}
+                  className={fieldClass}
+                />
+              </label>
+              <div className='flex justify-end gap-3'>
+                <button
+                  type='submit'
+                  disabled={!draft.title.trim()}
+                  aria-label='保存'
+                  className='cursor-pointer text-green-500 disabled:opacity-50'
+                >
+                  <MdCheck size={24} />
+                </button>
+                <button
+                  type='button'
+                  onClick={() => setDraft(null)}
+                  aria-label='キャンセル'
+                  className='cursor-pointer text-red-500'
+                >
+                  <MdClose size={24} />
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        )}
+        <div className='mt-1 text-center text-sm text-muted-foreground'>
           {`シーズン数: ${totalSeasons}　全${totalEpisodes}話`}
         </div>
-        <div className='mt-4 flex flex-wrap gap-2 justify-center'>
+        <div className='mt-4 flex flex-wrap justify-center gap-2'>
           <button
-            className='px-3 py-1 bg-blue-700 hover:bg-blue-800 text-white rounded flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-60'
+            className='flex cursor-pointer items-center gap-2 rounded bg-blue-700 px-3 py-1 text-white transition-colors hover:bg-blue-800 disabled:opacity-60'
             onClick={onMoveClick}
             disabled={moveLoading}
             type='button'
@@ -106,7 +147,7 @@ export function SeriesHeader({
             <MdSwapHoriz size={20} />
           </button>
           <button
-            className='px-3 py-1 bg-red-700 hover:bg-red-800 text-white rounded flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-60'
+            className='flex cursor-pointer items-center gap-2 rounded bg-red-700 px-3 py-1 text-white transition-colors hover:bg-red-800 disabled:opacity-60'
             onClick={onDeleteClick}
             disabled={deleteLoading}
             type='button'
