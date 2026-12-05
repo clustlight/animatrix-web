@@ -50,6 +50,7 @@ export type CatalogMetadata = {
   genres: CatalogLabel[]
   tags: CatalogLabel[]
   credits: CatalogCredit[]
+  credit_images?: Record<number, string>
 }
 
 export type CatalogChanges = Partial<

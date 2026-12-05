@@ -46,11 +46,11 @@ function WikidataEditor({
 }: EditorProps & { person: CatalogPerson; path: string }) {
   const [name, setName] = useState(person.name)
   const [qid, setQid] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
   const [results, setResults] = useState<WikidataCandidates>()
   const listID = useId()
+  const canLink = qid !== '' && qid !== profile.wikidata_id
   const canRetry =
     profile.wikidata_id &&
     !profile.sync_error &&
@@ -75,11 +75,6 @@ function WikidataEditor({
     } finally {
       setSearching(false)
     }
-  }
-
-  function select(id: string) {
-    setQid(id)
-    setConfirmed(false)
   }
 
   return (
@@ -146,7 +141,7 @@ function WikidataEditor({
                 <button
                   type='button'
                   className={button}
-                  onClick={() => select(item.id)}
+                  onClick={() => setQid(item.id)}
                   disabled={busy}
                 >
                   {item.label}
@@ -168,9 +163,9 @@ function WikidataEditor({
       <form
         onSubmit={async event => {
           event.preventDefault()
-          if (!confirmed) return
+          if (!canLink) return
           if (await mutate('', 'PATCH', { wikidata_id: qid }, '紐付けを保存し、取得を予約しました'))
-            select('')
+            setQid('')
         }}
       >
         <fieldset disabled={busy} className='flex flex-wrap items-end gap-2'>
@@ -181,23 +176,11 @@ function WikidataEditor({
               value={qid}
               pattern='Q[1-9][0-9]{0,15}'
               placeholder='Q12345'
-              onChange={event => select(event.target.value.trim().toUpperCase())}
+              onChange={event => setQid(event.target.value.trim().toUpperCase())}
               required
             />
           </label>
-          <label className='flex items-center gap-1 pb-1.5'>
-            <input
-              type='checkbox'
-              checked={confirmed}
-              onChange={event => setConfirmed(event.target.checked)}
-            />
-            同じ人物・制作会社であることを確認
-          </label>
-          <button
-            type='submit'
-            className={primary}
-            disabled={!confirmed || qid === profile.wikidata_id}
-          >
+          <button type='submit' className={primary} disabled={!canLink}>
             紐付けて取得
           </button>
         </fieldset>

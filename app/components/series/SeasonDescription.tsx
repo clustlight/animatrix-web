@@ -9,6 +9,7 @@ import {
 } from '../../lib/catalog'
 import type { CatalogMetadata } from '../../lib/catalog'
 import { parseDescription } from '../../lib/seasonDescription'
+import { SeasonCreditList } from './SeasonCreditList'
 import { SeasonDescriptionContent } from './SeasonDescriptionContent'
 
 export function SeasonDescription({
@@ -29,6 +30,7 @@ export function SeasonDescription({
   const [open, setOpen] = useState(true)
   const [catalog, setCatalog] = useState<{ seasonId: string; metadata: CatalogMetadata }>()
   const metadata = catalog?.seasonId === seasonId ? catalog.metadata : undefined
+  const staffCredits = metadata?.credits.filter(credit => credit.kind === 'staff') ?? []
   const parsed = useMemo(() => parseDescription(description), [description])
   const sections = parsed.flatMap(section => {
     if (!metadata?.credits.length || !['スタッフ', 'キャスト'].includes(section.title ?? '')) {
@@ -131,22 +133,31 @@ export function SeasonDescription({
             ))}
           </div>
         )}
-      {metadata && metadata.credits.length > 0 && (
+      {metadata && (
+        <>
+          <SeasonCreditList
+            credits={metadata.credits}
+            images={metadata.credit_images}
+            kind='cast'
+          />
+          <SeasonCreditList
+            credits={metadata.credits}
+            images={metadata.credit_images}
+            kind='studio'
+          />
+        </>
+      )}
+      {staffCredits.length > 0 && (
         <details className='mt-3'>
-          <summary className='cursor-pointer text-sm font-medium'>スタッフ・キャスト</summary>
+          <summary className='cursor-pointer text-sm font-medium'>スタッフ</summary>
           <ul className='mt-2 grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2'>
-            {metadata.credits.map((credit, i) => (
+            {staffCredits.map((credit, i) => (
               <li key={i} className='text-xs'>
-                <span className='mr-2 text-muted-foreground'>
-                  {credit.character || credit.role}
-                </span>
+                <span className='mr-2 text-muted-foreground'>{credit.role}</span>
                 {credit.person_id ? (
                   <Link
                     className='underline underline-offset-2'
-                    to={catalogPersonPath(
-                      credit.person_id,
-                      credit.kind === 'studio' ? 'studio' : 'person'
-                    )}
+                    to={catalogPersonPath(credit.person_id, 'person')}
                   >
                     {credit.name}
                   </Link>
