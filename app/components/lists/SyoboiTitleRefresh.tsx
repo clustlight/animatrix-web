@@ -85,9 +85,7 @@ export function SyoboiTitleRefresh() {
         onClick={start}
         disabled={starting || refresh?.status === 'running'}
       >
-        {refresh?.status === 'failed'
-          ? '読み・英語タイトルの補完を再開'
-          : '読み・英語タイトルを補完'}
+        {refresh?.status === 'failed' ? 'しょぼかる一括更新を再開' : 'しょぼかる一括更新'}
       </button>
       <span role='status' className='text-sm text-muted-foreground'>
         {starting

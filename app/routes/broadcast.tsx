@@ -1,6 +1,9 @@
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ShouldRevalidateFunction } from 'react-router'
 import { TitleGrid } from '../components/lists/TitleGrid'
+import { CatalogFilters } from '../components/catalog/CatalogFilters'
+import { CatalogResults } from '../components/catalog/CatalogResults'
+import { catalogFilterKeys, hasCatalogFilters } from '../lib/catalog'
 import {
   broadcastQuarters,
   getBroadcastPath,
@@ -33,9 +36,15 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 export const shouldRevalidate: ShouldRevalidateFunction = ({
   currentParams,
   nextParams,
+  currentUrl,
+  nextUrl,
   defaultShouldRevalidate
 }) => {
-  if (currentParams.year !== nextParams.year || currentParams.quarter !== nextParams.quarter) {
+  if (
+    currentParams.year !== nextParams.year ||
+    currentParams.quarter !== nextParams.quarter ||
+    currentUrl.search !== nextUrl.search
+  ) {
     return false
   }
   return defaultShouldRevalidate
@@ -54,6 +63,14 @@ export function HydrateFallback() {
 
 export default function Broadcast({ loaderData, params }: Route.ComponentProps) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const filtered = hasCatalogFilters(searchParams)
+  const periodParams = new URLSearchParams()
+  for (const key of catalogFilterKeys) {
+    for (const value of searchParams.getAll(key)) periodParams.append(key, value)
+  }
+  const periodLink = (year: number, option?: BroadcastQuarter) =>
+    getBroadcastPath(year, option) + (periodParams.size ? `?${periodParams}` : '')
   const quarter = broadcastQuarters.find(item => item.slug === params.quarter?.toLowerCase())
   const invalidPeriod =
     (params.year && !/^[1-9]\d{3}$/u.test(params.year)) || (params.quarter && !quarter)
@@ -108,9 +125,7 @@ export default function Broadcast({ loaderData, params }: Route.ComponentProps) 
                 <select
                   id='broadcast-year'
                   value={year}
-                  onChange={event =>
-                    navigate(getBroadcastPath(Number(event.target.value), quarter))
-                  }
+                  onChange={event => navigate(periodLink(Number(event.target.value), quarter))}
                   className='rounded-md border border-border bg-background px-3 py-2 text-sm'
                 >
                   {years.map(option => (
@@ -124,47 +139,57 @@ export default function Broadcast({ loaderData, params }: Route.ComponentProps) 
                 {[undefined, ...broadcastQuarters].map(option => (
                   <Link
                     key={option?.slug ?? 'year'}
-                    to={getBroadcastPath(year, option)}
+                    to={periodLink(year, option)}
                     aria-current={option === quarter ? 'page' : undefined}
                     className='rounded-md border border-border px-3 py-2 text-sm hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
                   >
-                    {option?.label ?? '年間'} (
-                    {option ? (groups.get(option)?.length ?? 0) : yearSeasons.length})
+                    {option?.label ?? '年間'}
+                    {!filtered &&
+                      ` (${option ? (groups.get(option)?.length ?? 0) : yearSeasons.length})`}
                   </Link>
                 ))}
               </nav>
             </div>
           )}
-          <p className='mt-4 text-sm text-muted-foreground' role='status'>
-            {count === 0 ? '該当するシーズンがありません' : `放送開始シーズン ${count}件`}
-          </p>
-          {displayedGroups.map(group => {
-            const matchingSeasons = groups.get(group)
-            if (!matchingSeasons?.length) return null
-            const sorted = matchingSeasons.sort(
-              (a, b) =>
-                (group ? a.first_month - b.first_month : 0) ||
-                a.season_title.localeCompare(b.season_title, 'ja')
-            )
+          <div className='my-4'>
+            <CatalogFilters />
+          </div>
+          {filtered && year ? (
+            <CatalogResults view='season' year={year} quarter={quarter?.slug} />
+          ) : (
+            <>
+              <p className='mt-4 text-sm text-muted-foreground' role='status'>
+                {count === 0 ? '該当するシーズンがありません' : `放送開始シーズン ${count}件`}
+              </p>
+              {displayedGroups.map(group => {
+                const matchingSeasons = groups.get(group)
+                if (!matchingSeasons?.length) return null
+                const sorted = matchingSeasons.sort(
+                  (a, b) =>
+                    (group ? a.first_month - b.first_month : 0) ||
+                    a.season_title.localeCompare(b.season_title, 'ja')
+                )
 
-            return (
-              <section key={group?.slug ?? 'unknown'} className='mt-8'>
-                {!quarter && (
-                  <h2 className='mb-4 text-lg font-bold'>{group?.label ?? '開始月不明'}</h2>
-                )}
-                <TitleGrid
-                  lazyImages
-                  items={sorted.map(season => ({
-                    id: season.season_id,
-                    to: `/series/${encodeURIComponent(season.series_id)}?${new URLSearchParams({ season: season.season_id })}`,
-                    title: season.season_title || season.season_id,
-                    thumbnailUrl: season.thumbnail_url,
-                    detail: group ? `${season.first_month}月開始` : undefined
-                  }))}
-                />
-              </section>
-            )
-          })}
+                return (
+                  <section key={group?.slug ?? 'unknown'} className='mt-8'>
+                    {!quarter && (
+                      <h2 className='mb-4 text-lg font-bold'>{group?.label ?? '開始月不明'}</h2>
+                    )}
+                    <TitleGrid
+                      lazyImages
+                      items={sorted.map(season => ({
+                        id: season.season_id,
+                        to: `/series/${encodeURIComponent(season.series_id)}?${new URLSearchParams({ season: season.season_id })}`,
+                        title: season.season_title || season.season_id,
+                        thumbnailUrl: season.thumbnail_url,
+                        detail: group ? `${season.first_month}月開始` : undefined
+                      }))}
+                    />
+                  </section>
+                )
+              })}
+            </>
+          )}
         </>
       )}
     </main>

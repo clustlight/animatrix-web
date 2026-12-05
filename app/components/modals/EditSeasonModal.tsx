@@ -5,6 +5,7 @@ import { useSyoboiSeasonSync } from '../../hooks/useSyoboiSeasonSync'
 import { SyoboiSeasonSyncPanel } from './SyoboiSeasonSyncPanel'
 import { SeasonMetadataForm } from './SeasonMetadataForm'
 import { SeasonEpisodesPanel } from './SeasonEpisodesPanel'
+import { SeasonCatalogEditor } from '../catalog/SeasonCatalogEditor'
 
 type EditSeasonModalProps = {
   open: boolean
@@ -21,6 +22,7 @@ type EditSeasonModalProps = {
     changes: { title: string; timestamp: string }
   ) => Promise<void>
   onSeasonSynced?: (seasonId: string, updatedSeason: Season) => void
+  onCatalogUpdated: () => void
   shoboiTid?: number
 }
 
@@ -54,12 +56,14 @@ export function EditSeasonModal({
   onDeleteEpisode,
   onUpdateEpisode,
   onSeasonSynced,
+  onCatalogUpdated,
   shoboiTid
 }: EditSeasonModalProps) {
   const [activePanel, setActivePanel] = useState<EditPanel>('season')
   const [metadata, setMetadata] = useState(() => getSeasonMetadata(initialSeason))
   const [loading, setLoading] = useState(false)
   const [deletingEpisodeId, setDeletingEpisodeId] = useState<string | null>(null)
+  const [catalogEditorRevision, setCatalogEditorRevision] = useState(0)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -80,7 +84,10 @@ export function EditSeasonModal({
     initialTitle,
     episodes,
     shoboiTid,
-    onSeasonSynced,
+    onSeasonSynced: (id, season) => {
+      onSeasonSynced?.(id, season)
+      setCatalogEditorRevision(revision => revision + 1)
+    },
     onTitleChange: title => updateMetadata('season_title', title)
   })
 
@@ -159,6 +166,11 @@ export function EditSeasonModal({
               onChange={updateMetadata}
               onSave={handleSave}
               loading={loading}
+            />
+            <SeasonCatalogEditor
+              key={`${seasonId}:${catalogEditorRevision}`}
+              seasonId={seasonId}
+              onUpdated={onCatalogUpdated}
             />
           </div>
           <div

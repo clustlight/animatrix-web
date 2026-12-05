@@ -115,10 +115,11 @@ export function useSyoboiSeasonSync({
     setApplyLoading(true)
     setError(null)
     try {
-      const season = await applySyoboiTitle(seasonId, selected)
+      const { season, catalogSynced } = await applySyoboiTitle(seasonId, selected)
       onSeasonSynced?.(seasonId, season)
       onTitleChange(season.season_title)
-      showToast('しょぼいカレンダーから情報を反映しました', 'success')
+      if (catalogSynced) showToast('しょぼいカレンダーから情報を反映しました', 'success')
+      else showToast('基本情報を保存しました。分類・クレジットの補完に失敗しました', 'error')
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '情報の反映に失敗しました'
       setError(message)

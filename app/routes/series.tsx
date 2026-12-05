@@ -50,6 +50,7 @@ export default function Series({ loaderData }: Route.ComponentProps) {
 
 function SeriesPage({ seriesData }: { seriesData: Series }) {
   const [savedTitles, setSavedTitles] = useState<SeriesTitles>()
+  const [catalogRevision, setCatalogRevision] = useState(0)
   const titles = savedTitles ?? seriesData
   const {
     seasons,
@@ -116,6 +117,7 @@ function SeriesPage({ seriesData }: { seriesData: Series }) {
           totalEpisodes={totalEpisodes}
           seasonPeriod={seasonPeriod}
           activePortraitUrl={activePortraitUrl}
+          catalogRevision={catalogRevision}
           titles={titles}
           seriesPortraitUrl={seriesData.portrait_url}
           editLoading={editLoading}
@@ -159,7 +161,11 @@ function SeriesPage({ seriesData }: { seriesData: Series }) {
           episodes={editingSeason?.episodes ?? []}
           onDeleteEpisode={deleteEpisode}
           onUpdateEpisode={updateEpisode}
-          onSeasonSynced={handleSeasonSynced}
+          onSeasonSynced={(id, season) => {
+            handleSeasonSynced(id, season)
+            setCatalogRevision(n => n + 1)
+          }}
+          onCatalogUpdated={() => setCatalogRevision(n => n + 1)}
           shoboiTid={editingSeason?.shoboi_tid}
         />
       </div>

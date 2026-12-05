@@ -6,5 +6,7 @@ export default [
   route('anime/:year?/:quarter?', 'routes/broadcast.tsx'),
   route('series/:seriesId', 'routes/series.tsx'),
   route('series', 'routes/seriesList.tsx'),
+  route('people', 'routes/people.tsx'),
+  route('people/:personId', 'routes/person.tsx'),
   route('episode/:episodeId', 'routes/episode.tsx')
 ] satisfies RouteConfig

@@ -1,15 +1,24 @@
-import { Link, redirect } from 'react-router'
+import { Link, redirect, useSearchParams } from 'react-router'
 import { useEffect, useState } from 'react'
 import { SeriesGrid } from '../components/lists/SeriesGrid'
 import type { Series } from '../types'
 import type { Route } from './+types/search'
 import { getBroadcastSearchPath } from '../lib/broadcastPeriod'
 import { getApiBaseUrl } from '../lib/config'
+import { CatalogFilters } from '../components/catalog/CatalogFilters'
+import { CatalogResults } from '../components/catalog/CatalogResults'
+import { catalogFilterKeys, hasCatalogFilters } from '../lib/catalog'
 
 function loadSearch(request: Request) {
-  const keyword = new URL(request.url).searchParams.get('q')?.trim() ?? ''
+  const { searchParams } = new URL(request.url)
+  const keyword = searchParams.get('q')?.trim() ?? ''
   const path = getBroadcastSearchPath(keyword)
-  return path ? redirect(path) : { keyword }
+  if (!path) return { keyword }
+  const filters = new URLSearchParams()
+  for (const key of catalogFilterKeys) {
+    for (const value of searchParams.getAll(key)) filters.append(key, value)
+  }
+  return redirect(filters.size ? `${path}?${filters}` : path)
 }
 
 export function loader({ request }: Route.LoaderArgs) {
@@ -66,7 +75,9 @@ function useSeriesSearch(keyword: string) {
 }
 
 export default function Search({ loaderData: { keyword } }: Route.ComponentProps) {
-  const { seriesList, loading, error } = useSeriesSearch(keyword)
+  const [params] = useSearchParams()
+  const filtered = hasCatalogFilters(params)
+  const { seriesList, loading, error } = useSeriesSearch(filtered ? '' : keyword)
 
   const pageTitle = keyword ? `検索結果: ${keyword} | animatrix` : '検索 | animatrix'
 
@@ -79,17 +90,26 @@ export default function Search({ loaderData: { keyword } }: Route.ComponentProps
             放送時期から探す
           </Link>
         </div>
-        <SeriesGrid
-          seriesList={seriesList}
-          loading={loading}
-          title={`検索結果 (${seriesList.length}件表示)`}
-        />
-        {error && (
+        <div className='w-full max-w-7xl px-4'>
+          <CatalogFilters />
+        </div>
+        {filtered ? (
+          <div className='w-full max-w-7xl px-4'>
+            <CatalogResults keyword={keyword} />
+          </div>
+        ) : (
+          <SeriesGrid
+            seriesList={seriesList}
+            loading={loading}
+            title={`検索結果 (${seriesList.length}件表示)`}
+          />
+        )}
+        {!filtered && error && (
           <p role='alert' className='text-red-500'>
             {error}
           </p>
         )}
-        {keyword && !loading && !error && seriesList.length === 0 && (
+        {!filtered && keyword && !loading && !error && seriesList.length === 0 && (
           <p role='status'>一致する作品がありません</p>
         )}
       </div>

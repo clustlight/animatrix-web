@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { Series } from '../types'
 import { getApiBaseUrl } from '../lib/config'
 import { SeriesGrid } from '../components/lists/SeriesGrid'
 import { SyoboiTitleRefresh } from '../components/lists/SyoboiTitleRefresh'
+import { CatalogFilters } from '../components/catalog/CatalogFilters'
+import { CatalogResults } from '../components/catalog/CatalogResults'
+import { hasCatalogFilters } from '../lib/catalog'
 import { MdArrowUpward, MdArrowDownward } from 'react-icons/md'
 
 const PAGE_SIZE = 30
@@ -53,6 +56,8 @@ export default function SeriesList({
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const loaderRef = useRef<HTMLDivElement | null>(null)
+  const [params] = useSearchParams()
+  const filtered = hasCatalogFilters(params)
 
   const pageTitle = `Series List | animatrix`
   const displayedSeries = useMemo(
@@ -75,7 +80,7 @@ export default function SeriesList({
   }, [loaderData])
 
   useEffect(() => {
-    if (!loaderRef.current) return
+    if (filtered || !loaderRef.current) return
     const observer = new window.IntersectionObserver(
       entries => {
         if (entries[0].isIntersecting && !loading) {
@@ -89,7 +94,7 @@ export default function SeriesList({
     )
     observer.observe(loaderRef.current)
     return () => observer.disconnect()
-  }, [displayedSeries.length, allSeries.length, loading])
+  }, [displayedSeries.length, allSeries.length, loading, filtered])
 
   useEffect(() => {
     setLoading(false)
@@ -122,16 +127,33 @@ export default function SeriesList({
             放送時期から探す
           </Link>
           <SyoboiTitleRefresh />
+          <Link
+            to='/people'
+            className='rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent'
+          >
+            スタッフ・キャストから探す
+          </Link>
           <SortToggleButton
             sortOrder={sortOrder}
             onToggle={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
           />
         </div>
-        <SeriesGrid seriesList={displayedSeries} loading={allSeries.length === 0} />
-        <div ref={loaderRef} style={{ height: 40 }} />
-        {loading && <div className='text-muted-foreground mb-4'>Loading...</div>}
-        {displayedSeries.length >= allSeries.length && (
-          <div className='text-muted-foreground mb-4'>List End</div>
+        <div className='w-full max-w-7xl px-4'>
+          <CatalogFilters />
+        </div>
+        {filtered ? (
+          <div className='w-full max-w-7xl px-4'>
+            <CatalogResults descending={sortOrder === 'desc'} />
+          </div>
+        ) : (
+          <>
+            <SeriesGrid seriesList={displayedSeries} loading={allSeries.length === 0} />
+            <div ref={loaderRef} style={{ height: 40 }} />
+            {loading && <div className='text-muted-foreground mb-4'>Loading...</div>}
+            {displayedSeries.length >= allSeries.length && (
+              <div className='text-muted-foreground mb-4'>List End</div>
+            )}
+          </>
         )}
       </div>
     </main>

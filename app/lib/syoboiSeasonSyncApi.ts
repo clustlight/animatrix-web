@@ -1,5 +1,6 @@
 import type { Episode, Season } from '../types'
 import { getApiBaseUrl } from './config'
+import { importSeasonCatalog } from './catalog'
 import { findProgram, mergeDescriptions, titleScore, toNumber } from './syoboiSeasonSync'
 import type { ProgramResponse, TitleResponse, TitleResult } from './syoboiSeasonSync'
 
@@ -48,7 +49,7 @@ export async function searchSyoboiTitles(keyword: string): Promise<TitleResult[]
     .sort((a, b) => b.score - a.score || b.firstYear - a.firstYear)
 }
 
-export async function applySyoboiTitle(seasonId: string, selected: TitleResult): Promise<Season> {
+export async function applySyoboiTitle(seasonId: string, selected: TitleResult) {
   const item = await fetchSyoboiTitle(selected.tid)
   const baseUrl = await getApiBaseUrl()
   const response = await fetch(`${baseUrl}/v1/season/${seasonId}`, {
@@ -68,7 +69,15 @@ export async function applySyoboiTitle(seasonId: string, selected: TitleResult):
     })
   })
   if (!response.ok) throw new Error('情報の反映に失敗しました')
-  return fetchSeason(seasonId)
+  const catalogSynced = await importSeasonCatalog(
+    seasonId,
+    selected.tid,
+    Number(item.Cat) || 0
+  ).then(
+    () => true,
+    () => false
+  )
+  return { season: await fetchSeason(seasonId), catalogSynced }
 }
 
 export async function appendSyoboiTitle(seasonId: string, selected: TitleResult): Promise<Season> {

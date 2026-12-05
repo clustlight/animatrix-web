@@ -11,6 +11,7 @@ export function SeriesPageContent({
   totalEpisodes,
   seasonPeriod,
   activePortraitUrl,
+  catalogRevision,
   titles,
   seriesPortraitUrl,
   editLoading,
@@ -28,6 +29,7 @@ export function SeriesPageContent({
   totalEpisodes: number
   seasonPeriod: string
   activePortraitUrl: string
+  catalogRevision: number
   titles: SeriesTitles
   seriesPortraitUrl: string
   editLoading: boolean
@@ -70,6 +72,7 @@ export function SeriesPageContent({
               description={activeSeasonData.description ?? ''}
               period={seasonPeriod}
               shoboiTid={activeSeasonData.shoboi_tid}
+              catalogRevision={catalogRevision}
             />
           )}
         </div>
