@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { FaSpinner } from 'react-icons/fa'
 import { MdReplay10, MdForward10, MdFullscreenExit, MdScreenRotation } from 'react-icons/md'
 import ReactPlayer from 'react-player'

@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import type { ReactNode } from 'react'
 import ReactPlayer from 'react-player'
 import VideoPlayerControls from './VideoPlayerControls'
