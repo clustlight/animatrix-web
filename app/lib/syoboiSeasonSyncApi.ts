@@ -1,13 +1,23 @@
 import type { Episode, Season } from '../types'
 import { getApiBaseUrl } from './config'
-import {
-  fetchSyoboi,
-  findProgram,
-  mergeDescriptions,
-  titleScore,
-  toNumber
-} from './syoboiSeasonSync'
-import type { Program, ProgramResponse, TitleResponse, TitleResult } from './syoboiSeasonSync'
+import { findProgram, mergeDescriptions, titleScore, toNumber } from './syoboiSeasonSync'
+import type { ProgramResponse, TitleResponse, TitleResult } from './syoboiSeasonSync'
+
+async function fetchSyoboi<T>(path: string): Promise<T> {
+  const baseUrl = await getApiBaseUrl()
+  const response = await fetch(`${baseUrl}/v1/syoboi${path}`)
+  if (!response.ok) {
+    throw new Error(`しょぼいカレンダーのデータ取得に失敗しました (${response.status})`)
+  }
+  return response.json()
+}
+
+async function fetchSyoboiTitle(tid: number) {
+  const detail = await fetchSyoboi<TitleResponse>(`/titles/${tid}`)
+  const item = detail.Titles?.[String(tid)]
+  if (!item) throw new Error('しょぼいカレンダーのタイトル情報が見つかりません')
+  return item
+}
 
 async function fetchSeason(seasonId: string): Promise<Season> {
   const baseUrl = await getApiBaseUrl()
@@ -17,12 +27,11 @@ async function fetchSeason(seasonId: string): Promise<Season> {
 }
 
 export async function searchSyoboiTitles(keyword: string): Promise<TitleResult[]> {
-  const url = `https://cal.syoboi.jp/json.php?Req=TitleSearch&Search=${encodeURIComponent(keyword)}&Limit=30`
-  const data = await fetchSyoboi<TitleResponse>(url)
-  return Object.values(data.Titles ?? {})
-    .map(item => {
+  const data = await fetchSyoboi<TitleResponse>(`/titles?q=${encodeURIComponent(keyword)}`)
+  return Object.entries(data.Titles ?? {})
+    .map(([tid, item]) => {
       const result: TitleResult = {
-        tid: Number(item.TID),
+        tid: Number(tid),
         title: item.Title ?? '',
         titleYomi: item.TitleYomi ?? '',
         titleEn: item.TitleEN ?? '',
@@ -40,10 +49,7 @@ export async function searchSyoboiTitles(keyword: string): Promise<TitleResult[]
 }
 
 export async function applySyoboiTitle(seasonId: string, selected: TitleResult): Promise<Season> {
-  const detail = await fetchSyoboi<TitleResponse>(
-    `https://cal.syoboi.jp/json.php?Req=TitleFull&TID=${selected.tid}`
-  )
-  const item = detail.Titles?.[String(selected.tid)]
+  const item = await fetchSyoboiTitle(selected.tid)
   const baseUrl = await getApiBaseUrl()
   const response = await fetch(`${baseUrl}/v1/season/${seasonId}`, {
     method: 'PATCH',
@@ -51,11 +57,11 @@ export async function applySyoboiTitle(seasonId: string, selected: TitleResult):
     body: JSON.stringify({
       season_title: selected.title,
       shoboi_tid: selected.tid,
-      description: item?.Comment ?? '',
-      first_year: toNumber(item?.FirstYear) || selected.firstYear,
-      first_month: toNumber(item?.FirstMonth) || selected.firstMonth,
-      first_end_year: toNumber(item?.FirstEndYear) || selected.firstEndYear,
-      first_end_month: toNumber(item?.FirstEndMonth) || selected.firstEndMonth
+      description: item.Comment ?? '',
+      first_year: toNumber(item.FirstYear) || selected.firstYear,
+      first_month: toNumber(item.FirstMonth) || selected.firstMonth,
+      first_end_year: toNumber(item.FirstEndYear) || selected.firstEndYear,
+      first_end_month: toNumber(item.FirstEndMonth) || selected.firstEndMonth
     })
   })
   if (!response.ok) throw new Error('情報の反映に失敗しました')
@@ -63,10 +69,7 @@ export async function applySyoboiTitle(seasonId: string, selected: TitleResult):
 }
 
 export async function appendSyoboiTitle(seasonId: string, selected: TitleResult): Promise<Season> {
-  const detail = await fetchSyoboi<TitleResponse>(
-    `https://cal.syoboi.jp/json.php?Req=TitleFull&TID=${selected.tid}`
-  )
-  const item = detail.Titles?.[String(selected.tid)]
+  const item = await fetchSyoboiTitle(selected.tid)
   const current = await fetchSeason(seasonId)
   const baseUrl = await getApiBaseUrl()
   const response = await fetch(`${baseUrl}/v1/season/${seasonId}`, {
@@ -74,9 +77,9 @@ export async function appendSyoboiTitle(seasonId: string, selected: TitleResult)
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       description:
-        mergeDescriptions(current.description ?? '', (item?.Comment ?? '').trim()) || undefined,
-      first_end_year: toNumber(item?.FirstEndYear) || selected.firstEndYear || undefined,
-      first_end_month: toNumber(item?.FirstEndMonth) || selected.firstEndMonth || undefined
+        mergeDescriptions(current.description ?? '', (item.Comment ?? '').trim()) || undefined,
+      first_end_year: toNumber(item.FirstEndYear) || selected.firstEndYear || undefined,
+      first_end_month: toNumber(item.FirstEndMonth) || selected.firstEndMonth || undefined
     })
   })
   if (!response.ok) throw new Error('追記に失敗しました')
@@ -112,25 +115,29 @@ export async function syncSyoboiEpisodeSchedule({
     onProgress(Math.round(((index + 1) / eligibleEpisodes.length) * 100))
     const relativeCount = episode.episode_number - startEpisodeNumber + 1
     const counts = [...new Set([episode.episode_number, relativeCount])]
-    let program: Program | null = null
+    let payload: { timestamp: string; description?: string } | undefined
     for (const count of counts) {
-      const data = await fetchSyoboi<ProgramResponse>(
-        `https://cal.syoboi.jp/json.php?Req=ProgramByCount&TID=${tid}&Count=${count}`
-      )
-      program = findProgram(data, count)
-      if (program?.StTime) break
+      const data = await fetchSyoboi<ProgramResponse>(`/titles/${tid}/programs?count=${count}`)
+      const program = findProgram(data, count)
+      if (!program) continue
+      const description =
+        program.ProgComment?.trim() ||
+        program.SubTitle2?.trim() ||
+        data.SubTitles?.[tid]?.[count]?.trim() ||
+        program.SubTitle?.trim() ||
+        undefined
+      payload = {
+        timestamp: new Date(Number(program.StTime) * 1000).toISOString(),
+        description
+      }
+      break
     }
-    if (!program?.StTime) {
+    if (!payload) {
       missingProgramCount += 1
       missingMappings.push(`${episode.episode_number}→${counts.join('/')}`)
       continue
     }
 
-    const payload: { timestamp: string; description?: string } = {
-      timestamp: new Date(Number(program.StTime) * 1000).toISOString()
-    }
-    const description = (program.ProgComment ?? '').trim() || (program.SubTitle ?? '').trim()
-    if (description) payload.description = description
     const response = await fetch(`${baseUrl}/v1/episode/${episode.episode_id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

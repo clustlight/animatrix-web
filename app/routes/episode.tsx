@@ -56,8 +56,7 @@ function Breadcrumbs({ seriesData, seasonData }: { seriesData: Series; seasonDat
 }
 
 type LoaderData =
-  | { seasonData: Season; episodeData: Episode; seriesData: Series }
-  | { error: string }
+  { seasonData: Season; episodeData: Episode; seriesData: Series } | { error: string }
 
 export default function Episode({ loaderData }: { loaderData: LoaderData }) {
   if ('error' in loaderData) {
