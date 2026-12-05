@@ -14,25 +14,12 @@ export type ProfileLink = keyof typeof profileLinkLabels
 export const profileLinkKeys = Object.keys(profileLinkLabels) as ProfileLink[]
 type ProfileLinks = Partial<Record<ProfileLink, string>>
 
-export type ProfileImage = {
-  key?: string
-  provider: 'commons' | 'manual'
-  url: string
-  source_url: string
-  author?: string
-  license: string
-  license_url?: string
-  restrictions?: string
-  can_publish: boolean
-}
-
 export type CatalogProfileData = {
   wikidata_id: string
   links: ProfileLinks
   manual_links: ProfileLinks
   wikidata_links: ProfileLinks
-  image?: ProfileImage
-  image_candidate?: ProfileImage
+  image_url: string
   refresh_at?: string
   last_synced_at?: string
   sync_error?: 'entity_mismatch' | 'rate_limited' | 'unavailable'
@@ -45,12 +32,12 @@ export type WikidataCandidates = {
 
 export type ProfileMutation = (
   path: string,
-  method: 'PATCH' | 'POST' | 'DELETE',
+  method: 'PATCH' | 'POST',
   body: object | undefined,
   success: string
 ) => Promise<boolean>
 
-export function changeProfile(path: string, method: 'PATCH' | 'POST' | 'DELETE', body?: object) {
+export function changeProfile(path: string, method: 'PATCH' | 'POST', body?: object) {
   return requestCatalog<CatalogProfileData>(
     path,
     body === undefined

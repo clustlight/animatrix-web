@@ -2,41 +2,20 @@ import { useEffect, useState } from 'react'
 import { catalogPersonPath, requestCatalog } from '../../lib/catalog'
 import type { CatalogPerson } from '../../lib/catalog'
 import { changeProfile, profileLinkKeys, profileLinkLabels } from '../../lib/catalogProfile'
-import type { CatalogProfileData, ProfileImage, ProfileMutation } from '../../lib/catalogProfile'
+import type { CatalogProfileData, ProfileMutation } from '../../lib/catalogProfile'
 import { CatalogProfileEditor } from './CatalogProfileEditor'
 
-function ProfilePicture({ image, alt }: { image: ProfileImage; alt: string }) {
+function ProfilePicture({ url, alt }: { url: string; alt: string }) {
   const [failed, setFailed] = useState(false)
+  if (failed) return null
   return (
-    <figure className='w-full max-w-48 shrink-0 space-y-1'>
-      {!failed && (
-        <img
-          src={image.url}
-          alt={alt}
-          referrerPolicy='no-referrer'
-          onError={() => setFailed(true)}
-          className='h-40 w-full rounded border border-border bg-card object-contain'
-        />
-      )}
-      <figcaption className='break-words text-xs text-muted-foreground'>
-        {image.author && <span>{image.author} · </span>}
-        <a href={image.source_url} target='_blank' rel='noreferrer' className='underline'>
-          画像の出典
-        </a>
-        {image.license && (
-          <>
-            {' · '}
-            {image.license_url ? (
-              <a href={image.license_url} target='_blank' rel='noreferrer' className='underline'>
-                {image.license}
-              </a>
-            ) : (
-              image.license
-            )}
-          </>
-        )}
-      </figcaption>
-    </figure>
+    <img
+      src={url}
+      alt={alt}
+      referrerPolicy='no-referrer'
+      onError={() => setFailed(true)}
+      className='h-40 w-full max-w-48 shrink-0 rounded border border-border bg-card object-contain'
+    />
   )
 }
 
@@ -105,12 +84,12 @@ export function CatalogProfile({ person }: { person: CatalogPerson }) {
   const links = profileLinkKeys.filter(key => profile.links[key])
   return (
     <section className='space-y-3' aria-label='プロフィール'>
-      {(profile.image || links.length > 0) && (
+      {(profile.image_url || links.length > 0) && (
         <div className='flex flex-wrap items-start gap-4'>
-          {profile.image && (
+          {profile.image_url && (
             <ProfilePicture
-              key={profile.image.url}
-              image={profile.image}
+              key={profile.image_url}
+              url={profile.image_url}
               alt={person.kind === 'studio' ? `${person.name}のロゴ` : person.name}
             />
           )}

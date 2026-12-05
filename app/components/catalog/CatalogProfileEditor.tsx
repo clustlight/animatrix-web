@@ -30,7 +30,9 @@ export function CatalogProfileEditor({
     <div className='mt-3 space-y-5'>
       <WikidataEditor person={person} profile={profile} path={path} mutate={mutate} busy={busy} />
       <ProfileLinksEditor profile={profile} mutate={mutate} busy={busy} />
-      <ProfileImageEditor profile={profile} mutate={mutate} busy={busy} />
+      {typeof profile.image_url === 'string' && (
+        <ProfileImageEditor profile={profile} mutate={mutate} busy={busy} />
+      )}
     </div>
   )
 }
@@ -209,7 +211,7 @@ function WikidataEditor({
               disabled={busy}
               onClick={() => void mutate('/refresh', 'POST', undefined, '更新を予約しました')}
             >
-              リンクと画像候補を更新
+              リンクを更新
             </button>
           )}
           <button
@@ -309,149 +311,42 @@ function ProfileLinksEditor({ profile, mutate, busy }: EditorProps) {
 }
 
 function ProfileImageEditor({ profile, mutate, busy }: EditorProps) {
-  const [confirmedCandidateKey, setConfirmedCandidateKey] = useState('')
-  const [confirmManual, setConfirmManual] = useState(false)
-  const candidate = profile.image_candidate
-  const confirmCandidate = Boolean(candidate?.key && candidate.key === confirmedCandidateKey)
-  const isPublished = candidate?.key && candidate.key === profile.image?.key
+  const [draft, setDraft] = useState<string>()
+  const value = draft ?? profile.image_url
+  const imageURL = value.trim()
 
   return (
-    <section className='space-y-2' aria-label='写真・ロゴ'>
-      <h2 className='font-medium'>写真・ロゴ</h2>
-      {candidate && (
-        <form
-          key={candidate.key}
-          className='space-y-2'
-          onSubmit={async event => {
-            event.preventDefault()
-            if (!confirmCandidate || !candidate.key) return
-            if (
-              await mutate(
-                '/image',
-                'POST',
-                {
-                  candidate_key: candidate.key,
-                  rights_confirmed: true
-                },
-                '画像を掲載しました'
-              )
-            )
-              setConfirmedCandidateKey('')
-          }}
-        >
-          <img
-            className='h-28 max-w-full rounded border border-border object-contain'
-            src={candidate.url}
-            alt='Commonsの画像候補'
-            referrerPolicy='no-referrer'
-          />
-          <p className='text-xs text-muted-foreground'>
-            {candidate.author && <>{candidate.author} · </>}
-            {candidate.license_url ? (
-              <a
-                href={candidate.license_url}
-                target='_blank'
-                rel='noreferrer'
-                className='underline'
-              >
-                {candidate.license}
-              </a>
-            ) : (
-              candidate.license || 'ライセンス情報なし'
-            )}
-            {' · '}
-            <a href={candidate.source_url} target='_blank' rel='noreferrer' className='underline'>
-              Commonsで出典を確認
-            </a>
-          </p>
-          {candidate.restrictions && <p className='text-xs'>追加条件 {candidate.restrictions}</p>}
-          {!candidate.can_publish && <p>ライセンスまたはクレジット情報を確認できません</p>}
-          {candidate.can_publish && !isPublished && (
-            <fieldset disabled={busy} className='flex flex-wrap items-center gap-2'>
-              <label className='flex items-center gap-1'>
-                <input
-                  type='checkbox'
-                  checked={confirmCandidate}
-                  onChange={event =>
-                    setConfirmedCandidateKey(event.target.checked ? (candidate.key ?? '') : '')
-                  }
-                />
-                この用途での掲載条件を確認済み
-              </label>
-              <button type='submit' className={primary} disabled={!confirmCandidate}>
-                候補を掲載
-              </button>
-            </fieldset>
-          )}
-        </form>
-      )}
-      {profile.image && (
-        <button
-          type='button'
-          className={button}
+    <form
+      className='max-w-lg space-y-2'
+      onSubmit={async event => {
+        event.preventDefault()
+        if (imageURL === profile.image_url) return
+        if (
+          await mutate(
+            '',
+            'PATCH',
+            { image_url: imageURL },
+            imageURL ? '画像URLを保存しました' : '画像を非表示にしました'
+          )
+        ) {
+          setDraft(undefined)
+        }
+      }}
+    >
+      <label className='block space-y-1'>
+        <span className='font-medium'>画像URL（HTTPS）</span>
+        <input
+          type='url'
+          className={input}
+          value={value}
+          onChange={event => setDraft(event.target.value)}
           disabled={busy}
-          onClick={() => void mutate('/image', 'DELETE', undefined, '画像の掲載を取り消しました')}
-        >
-          掲載を取り消す
-        </button>
-      )}
-      <details className='rounded border border-border p-2'>
-        <summary className='cursor-pointer'>利用許可のある画像を指定</summary>
-        <form
-          className='mt-2 max-w-lg'
-          onSubmit={async event => {
-            event.preventDefault()
-            if (!confirmManual) return
-            const form = event.currentTarget
-            const manual_image = Object.fromEntries(new FormData(form))
-            if (
-              await mutate(
-                '/image',
-                'POST',
-                { manual_image, rights_confirmed: true },
-                '画像を掲載しました'
-              )
-            ) {
-              form.reset()
-              setConfirmManual(false)
-            }
-          }}
-        >
-          <fieldset disabled={busy} className='space-y-2'>
-            {(
-              [
-                ['url', '画像URL（HTTPS）', 'url', true],
-                ['source_url', '出典URL', 'url', true],
-                ['author', '著作者・クレジット', 'text', false],
-                ['license', 'ライセンス・許諾の内容', 'text', true],
-                ['license_url', 'ライセンスURL', 'url', false]
-              ] as const
-            ).map(([name, label, type, required]) => (
-              <label key={name} className='block space-y-1'>
-                <span>{label}</span>
-                <input
-                  name={name}
-                  type={type}
-                  className={input}
-                  required={required}
-                  onChange={() => setConfirmManual(false)}
-                />
-              </label>
-            ))}
-            <label className='flex items-center gap-1'>
-              <input
-                type='checkbox'
-                checked={confirmManual}
-                onChange={event => setConfirmManual(event.target.checked)}
-              />
-              この用途での掲載許可を確認済み
-            </label>
-            <button type='submit' className={primary} disabled={!confirmManual}>
-              指定した画像を掲載
-            </button>
-          </fieldset>
-        </form>
-      </details>
-    </section>
+        />
+      </label>
+      <p className='text-xs text-muted-foreground'>空欄で保存すると画像を非表示にできます。</p>
+      <button type='submit' className={primary} disabled={busy || imageURL === profile.image_url}>
+        画像URLを保存
+      </button>
+    </form>
   )
 }
