@@ -9,5 +9,6 @@ export default [
   route('series', 'routes/seriesList.tsx'),
   route('people', 'routes/people.tsx'),
   route('people/:personId', 'routes/person.tsx'),
+  route('studios/:personId', 'routes/person.tsx', { id: 'studio-detail' }),
   route('episode/:episodeId', 'routes/episode.tsx')
 ] satisfies RouteConfig

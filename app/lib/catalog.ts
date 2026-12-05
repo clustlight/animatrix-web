@@ -31,6 +31,10 @@ export type CatalogPerson = {
   aliases?: string[]
 }
 
+export function catalogPersonPath(id: string | number, kind: CatalogPerson['kind']) {
+  return `/${kind === 'studio' ? 'studios' : 'people'}/${encodeURIComponent(id)}`
+}
+
 export type CatalogCredit = {
   person_id?: number
   kind: 'staff' | 'cast' | 'studio'

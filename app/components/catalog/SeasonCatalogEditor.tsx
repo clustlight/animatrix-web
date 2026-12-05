@@ -256,7 +256,7 @@ export function SeasonCatalogEditor({
                 </label>
                 {lookupIndex === index && (
                   <PersonLookup
-                    kind={credit.kind === 'studio' ? 'studio' : 'person'}
+                    scope={credit.kind === 'studio' ? 'studios' : 'people'}
                     onSelect={person =>
                       changeCredit(index, {
                         name: person.name,

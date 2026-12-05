@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { catalogSeasonPath, mediaFormats, requestCatalog, sourceTypes } from '../../lib/catalog'
+import {
+  catalogPersonPath,
+  catalogSeasonPath,
+  mediaFormats,
+  requestCatalog,
+  sourceTypes
+} from '../../lib/catalog'
 import type { CatalogMetadata } from '../../lib/catalog'
 import { parseDescription } from '../../lib/seasonDescription'
 import { SeasonDescriptionContent } from './SeasonDescriptionContent'
@@ -135,7 +141,13 @@ export function SeasonDescription({
                   {credit.character || credit.role}
                 </span>
                 {credit.person_id ? (
-                  <Link className='underline underline-offset-2' to={`/people/${credit.person_id}`}>
+                  <Link
+                    className='underline underline-offset-2'
+                    to={catalogPersonPath(
+                      credit.person_id,
+                      credit.kind === 'studio' ? 'studio' : 'person'
+                    )}
+                  >
                     {credit.name}
                   </Link>
                 ) : (

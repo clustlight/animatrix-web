@@ -1,16 +1,22 @@
-import { Link } from 'react-router'
+import { Link, redirect } from 'react-router'
 import { useState } from 'react'
 import { CatalogFilters } from '../components/catalog/CatalogFilters'
 import { CatalogResults } from '../components/catalog/CatalogResults'
-import { requestCatalog } from '../lib/catalog'
+import { catalogPersonPath, requestCatalog } from '../lib/catalog'
 import type { CatalogPerson } from '../lib/catalog'
 import type { Route } from './+types/person'
 
 export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
+  const url = new URL(request.url)
+  const kind = url.pathname.startsWith('/studios/') ? 'studio' : 'person'
   try {
-    return await requestCatalog<CatalogPerson>(`/people/${encodeURIComponent(params.personId)}`, {
+    const person = await requestCatalog<CatalogPerson>(catalogPersonPath(params.personId, kind), {
       signal: request.signal
     })
+    if (kind === 'person' && person.kind === 'studio') {
+      return redirect(catalogPersonPath(person.id, person.kind) + url.search)
+    }
+    return person
   } catch {
     return null
   }
@@ -61,17 +67,20 @@ function PersonNamesForm({ person }: { person: CatalogPerson }) {
     setSaving(true)
     setMessage('')
     try {
-      const updated = await requestCatalog<CatalogPerson>(`/people/${person.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reading,
-          aliases: aliases
-            .split(/\r?\n/)
-            .map(value => value.trim())
-            .filter(Boolean)
-        })
-      })
+      const updated = await requestCatalog<CatalogPerson>(
+        catalogPersonPath(person.id, person.kind),
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reading,
+            aliases: aliases
+              .split(/\r?\n/)
+              .map(value => value.trim())
+              .filter(Boolean)
+          })
+        }
+      )
       setReading(updated.reading ?? '')
       setAliases(updated.aliases?.join('\n') ?? '')
       setMessage('読み・別名を保存しました')
