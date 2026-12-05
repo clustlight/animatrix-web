@@ -3,6 +3,7 @@ import { MdBusiness, MdPerson } from 'react-icons/md'
 import { Link } from 'react-router'
 import { catalogPersonPath } from '../../lib/catalog'
 import type { CatalogCredit } from '../../lib/catalog'
+import { creditDisplayName } from '../../lib/seasonDescription'
 
 export function SeasonCreditList({
   credits,
@@ -38,7 +39,7 @@ export function SeasonCreditList({
               <CreditIcon key={url} url={url} studio={studio} />
               <div className='min-w-0'>
                 <p className='wrap-anywhere font-medium'>
-                  {credit.name}
+                  {creditDisplayName(credit.name)}
                   {credit.disambiguation && `（${credit.disambiguation}）`}
                 </p>
                 {roles.size > 0 && (

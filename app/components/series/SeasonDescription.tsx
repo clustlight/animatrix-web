@@ -8,7 +8,7 @@ import {
   sourceTypes
 } from '../../lib/catalog'
 import type { CatalogMetadata } from '../../lib/catalog'
-import { parseDescription } from '../../lib/seasonDescription'
+import { creditDisplayName, parseDescription } from '../../lib/seasonDescription'
 import { SeasonCreditList } from './SeasonCreditList'
 import { SeasonDescriptionContent } from './SeasonDescriptionContent'
 
@@ -30,7 +30,10 @@ export function SeasonDescription({
   const [open, setOpen] = useState(true)
   const [catalog, setCatalog] = useState<{ seasonId: string; metadata: CatalogMetadata }>()
   const metadata = catalog?.seasonId === seasonId ? catalog.metadata : undefined
-  const staffCredits = metadata?.credits.filter(credit => credit.kind === 'staff') ?? []
+  const staffCredits =
+    metadata?.credits.filter(
+      credit => credit.kind === 'staff' || (credit.kind === 'studio' && credit.role === '製作')
+    ) ?? []
   const parsed = useMemo(() => parseDescription(description), [description])
   const sections = parsed.flatMap(section => {
     if (!metadata?.credits.length || !['スタッフ', 'キャスト'].includes(section.title ?? '')) {
@@ -42,7 +45,7 @@ export function SeasonDescription({
         !metadata.credits.some(
           credit =>
             (credit.kind === 'cast') === cast &&
-            credit.name === entry.name &&
+            creditDisplayName(credit.name) === entry.name &&
             (cast ? credit.character : credit.role) === entry.role
         )
     )
@@ -141,7 +144,7 @@ export function SeasonDescription({
             kind='cast'
           />
           <SeasonCreditList
-            credits={metadata.credits}
+            credits={metadata.credits.filter(credit => credit.role !== '製作')}
             images={metadata.credit_images}
             kind='studio'
           />
@@ -157,12 +160,15 @@ export function SeasonDescription({
                 {credit.person_id ? (
                   <Link
                     className='underline underline-offset-2'
-                    to={catalogPersonPath(credit.person_id, 'person')}
+                    to={catalogPersonPath(
+                      credit.person_id,
+                      credit.kind === 'studio' ? 'studio' : 'person'
+                    )}
                   >
-                    {credit.name}
+                    {creditDisplayName(credit.name)}
                   </Link>
                 ) : (
-                  credit.name
+                  creditDisplayName(credit.name)
                 )}
                 {credit.disambiguation && <span>（{credit.disambiguation}）</span>}
               </li>

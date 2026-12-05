@@ -10,6 +10,10 @@ export type DescriptionSection = {
 
 const linkPattern = /^-\[\[(.+?)\s+(https?:\/\/[^\]]+)\]\]$/
 
+export function creditDisplayName(name: string) {
+  return name.replace(/\[\[([^\]]+)\]\]/gu, '$1')
+}
+
 export function parseDescription(value: string): DescriptionSection[] {
   const sections: DescriptionSection[] = []
   let current: DescriptionSection = { title: null, links: [], staff: [], text: [], notes: [] }
@@ -48,7 +52,7 @@ export function parseDescription(value: string): DescriptionSection[] {
     }
     if (line.startsWith(':')) {
       const [role, ...rest] = line.slice(1).split(':')
-      const name = rest.join(':').trim()
+      const name = creditDisplayName(rest.join(':').trim())
       const roleText = (role ?? '').trim()
       if (roleText || name) current.staff.push({ role: roleText, name })
       continue

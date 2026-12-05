@@ -37,13 +37,15 @@ function TitleCard({ item, lazyImages }: { item: TitleGridItem; lazyImages: bool
 
 export function TitleGrid({
   items,
-  lazyImages = false
+  lazyImages = false,
+  layout = 'grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 md:gap-8 lg:grid-cols-4 lg:gap-10'
 }: {
   items: TitleGridItem[]
   lazyImages?: boolean
+  layout?: string
 }) {
   return (
-    <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8 lg:gap-10'>
+    <div className={`grid ${layout}`}>
       {items.map(item => (
         <TitleCard key={item.id} item={item} lazyImages={lazyImages} />
       ))}
