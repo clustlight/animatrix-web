@@ -6,7 +6,7 @@ import { SeriesGrid } from '../components/lists/SeriesGrid'
 import { SyoboiTitleRefresh } from '../components/lists/SyoboiTitleRefresh'
 import { CatalogFilters } from '../components/catalog/CatalogFilters'
 import { CatalogResults } from '../components/catalog/CatalogResults'
-import { hasCatalogFilters } from '../lib/catalog'
+import { hasCatalogFilters, hasMissingTIDFilter } from '../lib/catalog'
 import { MdArrowUpward, MdArrowDownward } from 'react-icons/md'
 
 const PAGE_SIZE = 30
@@ -58,6 +58,7 @@ export default function SeriesList({
   const loaderRef = useRef<HTMLDivElement | null>(null)
   const [params] = useSearchParams()
   const filtered = hasCatalogFilters(params)
+  const missingTID = hasMissingTIDFilter(params)
 
   const pageTitle = `Series List | animatrix`
   const displayedSeries = useMemo(
@@ -115,10 +116,12 @@ export default function SeriesList({
       <div className='flex-1 flex flex-col items-center gap-6 min-h-0 mb-10'>
         <div className='flex flex-wrap items-center gap-3 w-full max-w-7xl mt-6 px-4'>
           <h1 className='text-2xl font-bold flex items-center gap-4 flex-1 justify-start'>
-            Series List
-            <span className='text-base font-normal text-muted-foreground'>
-              ({allSeries.length})
-            </span>
+            {missingTID ? 'TID未設定のシーズン' : 'Series List'}
+            {!missingTID && (
+              <span className='text-base font-normal text-muted-foreground'>
+                ({allSeries.length})
+              </span>
+            )}
           </h1>
           <Link
             to='/anime'

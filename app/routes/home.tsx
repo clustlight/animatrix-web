@@ -25,10 +25,10 @@ type HomeData = {
   archive: HomeShelf | null
   latest: {
     episode_id: string
-    episode_number: number
     title: string
     season_title: string
     thumbnail_url: string
+    timestamp?: string
   }[]
 }
 
@@ -57,6 +57,12 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 const shelfLayout = 'grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6'
 const linkClass =
   'inline-flex items-center gap-1 text-sm font-medium hover:underline underline-offset-4'
+const episodeDate = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+})
 
 export function HydrateFallback() {
   return (
@@ -137,18 +143,25 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <TitleGrid
               layout={shelfLayout}
               lazyImages
-              items={home.latest.map(episode => ({
-                id: episode.episode_id,
-                to: `/episode/${encodeURIComponent(episode.episode_id)}`,
-                title: [
-                  episode.episode_number > 0 ? `第${episode.episode_number}話` : '',
-                  episode.title
-                ]
-                  .filter(Boolean)
-                  .join(' '),
-                detail: episode.season_title,
-                thumbnailUrl: episode.thumbnail_url
-              }))}
+              items={home.latest.map(episode => {
+                const date = new Date(episode.timestamp ?? '')
+                return {
+                  id: episode.episode_id,
+                  to: `/episode/${encodeURIComponent(episode.episode_id)}`,
+                  title: episode.title,
+                  detail: (
+                    <span className='block text-center'>
+                      {episode.season_title}
+                      {!Number.isNaN(date.getTime()) && (
+                        <time className='mt-0.5 block tabular-nums' dateTime={episode.timestamp}>
+                          {episodeDate.format(date)}
+                        </time>
+                      )}
+                    </span>
+                  ),
+                  thumbnailUrl: episode.thumbnail_url
+                }
+              })}
             />
           ) : (
             <p className='text-sm text-muted-foreground'>登録済みのエピソードはまだありません。</p>

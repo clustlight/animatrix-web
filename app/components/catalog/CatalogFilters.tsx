@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import {
   catalogFilterKeys,
   hasCatalogFilters,
+  hasMissingTIDFilter,
   mediaFormats,
   requestCatalog,
   sourceTypes
@@ -78,6 +79,14 @@ export function CatalogFilters({ pinnedPerson = false }: { pinnedPerson?: boolea
               </select>
             </label>
           ))}
+          <label className='flex items-center gap-1.5 rounded border border-border px-2 py-1.5 text-sm'>
+            <input
+              type='checkbox'
+              checked={hasMissingTIDFilter(params)}
+              onChange={event => update('tid', event.target.checked ? ['missing'] : [])}
+            />
+            しょぼいカレンダーのTID未設定
+          </label>
           {hasCatalogFilters(params) && (
             <button
               type='button'

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 type TitleGridItem = {
@@ -6,7 +6,7 @@ type TitleGridItem = {
   to: string
   title: string
   thumbnailUrl: string
-  detail?: string
+  detail?: ReactNode
 }
 
 function TitleCard({ item, lazyImages }: { item: TitleGridItem; lazyImages: boolean }) {

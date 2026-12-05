@@ -6,7 +6,7 @@ import type { Route } from './+types/root'
 import './app.css'
 import type React from 'react'
 import { AppHeader } from './components/headers/AppHeader'
-import { useThemePreference } from './hooks/useThemePreference'
+import { initialThemeScript, useThemePreference } from './hooks/useThemePreference'
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -23,9 +23,10 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang='ja'>
+    <html lang='ja' suppressHydrationWarning>
       <head>
         <meta charSet='utf-8' />
+        <script dangerouslySetInnerHTML={{ __html: initialThemeScript }} />
         <meta name='viewport' content='width=device-width, initial-scale=1' />
         <meta name='description' content='ABM archive-player web' />
         <Meta />

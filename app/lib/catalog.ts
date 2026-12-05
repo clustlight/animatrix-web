@@ -16,7 +16,17 @@ export const sourceTypes = {
   other: 'その他'
 }
 
-export const catalogFilterKeys = ['genre', 'tag', 'format', 'source', 'person', 'role'] as const
+export const catalogFilterKeys = [
+  'genre',
+  'tag',
+  'format',
+  'source',
+  'person',
+  'role',
+  'tid'
+] as const
+
+export const hasMissingTIDFilter = (params: URLSearchParams) => params.get('tid') === 'missing'
 
 export const hasCatalogFilters = (params: URLSearchParams) =>
   catalogFilterKeys.some(key => params.getAll(key).some(Boolean))

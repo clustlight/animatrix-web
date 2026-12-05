@@ -46,12 +46,11 @@ export default function Person({ loaderData: person }: Route.ComponentProps) {
       <Link to='/people' className='text-sm text-muted-foreground underline'>
         スタッフ・キャストから探す
       </Link>
-      <h1 className='text-2xl font-bold'>
-        {person.name}
-        {person.disambiguation && `（${person.disambiguation}）`}
-      </h1>
-      <CatalogProfile key={person.id} person={person} />
-      <PersonNamesForm key={person.id} person={person} />
+      <CatalogProfile
+        key={person.id}
+        person={person}
+        namesEditor={<PersonNamesForm person={person} />}
+      />
       <CatalogFilters pinnedPerson />
       <CatalogResults view='season' person={person.id} />
     </main>
@@ -94,43 +93,40 @@ function PersonNamesForm({ person }: { person: CatalogPerson }) {
   }
 
   return (
-    <details className='rounded border border-border p-3 text-sm'>
-      <summary className='cursor-pointer'>人物・制作会社の読み／別名を編集</summary>
-      <form
-        className='mt-2 max-w-md'
-        onSubmit={event => {
-          event.preventDefault()
-          if (!saving) void save()
-        }}
-      >
-        <fieldset disabled={saving} className='space-y-2'>
-          <label className='block space-y-1'>
-            <span>読み</span>
-            <input
-              className={field}
-              value={reading}
-              onChange={event => setReading(event.target.value)}
-            />
-          </label>
-          <label className='block space-y-1'>
-            <span>別名（1行に1件）</span>
-            <textarea
-              className={field}
-              value={aliases}
-              onChange={event => setAliases(event.target.value)}
-              rows={2}
-            />
-          </label>
-          <button type='submit' className='rounded bg-primary px-3 py-1.5 text-primary-foreground'>
-            読み・別名を保存
-          </button>
-        </fieldset>
-        {message && (
-          <p role='status' className='mt-2 text-muted-foreground'>
-            {message}
-          </p>
-        )}
-      </form>
-    </details>
+    <form
+      className='max-w-md'
+      onSubmit={event => {
+        event.preventDefault()
+        if (!saving) void save()
+      }}
+    >
+      <fieldset disabled={saving} className='space-y-2'>
+        <label className='block space-y-1'>
+          <span>読み</span>
+          <input
+            className={field}
+            value={reading}
+            onChange={event => setReading(event.target.value)}
+          />
+        </label>
+        <label className='block space-y-1'>
+          <span>別名（1行に1件）</span>
+          <textarea
+            className={field}
+            value={aliases}
+            onChange={event => setAliases(event.target.value)}
+            rows={2}
+          />
+        </label>
+        <button type='submit' className='rounded bg-primary px-3 py-1.5 text-primary-foreground'>
+          読み・別名を保存
+        </button>
+      </fieldset>
+      {message && (
+        <p role='status' className='mt-2 text-muted-foreground'>
+          {message}
+        </p>
+      )}
+    </form>
   )
 }

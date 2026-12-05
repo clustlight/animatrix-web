@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
   catalogPersonPath,
@@ -28,6 +28,7 @@ export function SeasonDescription({
   catalogRevision: number
 }) {
   const [open, setOpen] = useState(true)
+  const detailsId = useId()
   const [catalog, setCatalog] = useState<{ seasonId: string; metadata: CatalogMetadata }>()
   const metadata = catalog?.seasonId === seasonId ? catalog.metadata : undefined
   const staffCredits =
@@ -53,6 +54,7 @@ export function SeasonDescription({
       ? [{ ...section, staff }]
       : []
   })
+  const hasDetails = sections.length > 0 || Boolean(metadata?.credits.length)
   const hasLinks = sections.some(section => section.links.length > 0)
   const mediaFormat = mediaFormats[metadata?.media_format as keyof typeof mediaFormats]
   const source = sourceTypes[metadata?.source_type as keyof typeof sourceTypes]
@@ -83,9 +85,11 @@ export function SeasonDescription({
     <div className='w-full rounded-lg border border-border bg-card/70 p-4 text-sm text-card-foreground'>
       <div className='flex items-start justify-between gap-3'>
         <div className='text-base font-semibold'>{title}</div>
-        {description && sections.length > 0 && (
+        {hasDetails && (
           <button
             type='button'
+            aria-controls={detailsId}
+            aria-expanded={open}
             onClick={() => setOpen(value => !value)}
             className='text-xs text-muted-foreground hover:text-foreground border border-border rounded-full px-2 py-1 transition-colors'
           >
@@ -136,54 +140,56 @@ export function SeasonDescription({
             ))}
           </div>
         )}
-      {metadata && (
-        <>
-          <SeasonCreditList
-            credits={metadata.credits}
-            images={metadata.credit_images}
-            kind='cast'
-          />
-          <SeasonCreditList
-            credits={metadata.credits.filter(credit => credit.role !== '製作')}
-            images={metadata.credit_images}
-            kind='studio'
-          />
-        </>
-      )}
-      {staffCredits.length > 0 && (
-        <details className='mt-3'>
-          <summary className='cursor-pointer text-sm font-medium'>スタッフ</summary>
-          <ul className='mt-2 grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2'>
-            {staffCredits.map((credit, i) => (
-              <li key={i} className='text-xs'>
-                <span className='mr-2 text-muted-foreground'>{credit.role}</span>
-                {credit.person_id ? (
-                  <Link
-                    className='underline underline-offset-2'
-                    to={catalogPersonPath(
-                      credit.person_id,
-                      credit.kind === 'studio' ? 'studio' : 'person'
-                    )}
-                  >
-                    {creditDisplayName(credit.name)}
-                  </Link>
-                ) : (
-                  creditDisplayName(credit.name)
-                )}
-                {credit.disambiguation && <span>（{credit.disambiguation}）</span>}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {description && !open && hasLinks && (
+      <div id={detailsId} hidden={!open}>
+        {metadata && (
+          <>
+            <SeasonCreditList
+              credits={metadata.credits}
+              images={metadata.credit_images}
+              kind='cast'
+            />
+            <SeasonCreditList
+              credits={metadata.credits.filter(credit => credit.role !== '製作')}
+              images={metadata.credit_images}
+              kind='studio'
+            />
+          </>
+        )}
+        {staffCredits.length > 0 && (
+          <details className='mt-3'>
+            <summary className='cursor-pointer text-sm font-medium'>スタッフ</summary>
+            <ul className='mt-2 grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2'>
+              {staffCredits.map((credit, i) => (
+                <li key={i} className='text-xs'>
+                  <span className='mr-2 text-muted-foreground'>{credit.role}</span>
+                  {credit.person_id ? (
+                    <Link
+                      className='underline underline-offset-2'
+                      to={catalogPersonPath(
+                        credit.person_id,
+                        credit.kind === 'studio' ? 'studio' : 'person'
+                      )}
+                    >
+                      {creditDisplayName(credit.name)}
+                    </Link>
+                  ) : (
+                    creditDisplayName(credit.name)
+                  )}
+                  {credit.disambiguation && <span>（{credit.disambiguation}）</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {sections.length > 0 && (
+          <div className='mt-3 text-muted-foreground'>
+            <SeasonDescriptionContent description={description} sections={sections} />
+          </div>
+        )}
+      </div>
+      {!open && hasLinks && (
         <div className='mt-3'>
           <SeasonDescriptionContent description={description} sections={sections} compact />
-        </div>
-      )}
-      {description && open && sections.length > 0 && (
-        <div className='mt-3 text-muted-foreground'>
-          <SeasonDescriptionContent description={description} sections={sections} />
         </div>
       )}
     </div>

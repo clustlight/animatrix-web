@@ -2,9 +2,31 @@ import { useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
 
+const storageKey = 'theme'
+const systemPreference = '(prefers-color-scheme: dark)'
+
+// This runs in the document head while the browser is still parsing the page.
+export const initialThemeScript = `(() => {
+  let theme;
+  try {
+    const stored = localStorage.getItem(${JSON.stringify(storageKey)});
+    if (stored === 'light' || stored === 'dark') theme = stored;
+  } catch {}
+  if (!theme) {
+    try {
+      theme = matchMedia(${JSON.stringify(systemPreference)}).matches ? 'dark' : 'light';
+    } catch {
+      theme = 'dark';
+    }
+  }
+  const root = document.documentElement;
+  root.classList.toggle('dark', theme === 'dark');
+  root.style.colorScheme = theme;
+})();`
+
 function readStoredTheme(): Theme | null {
   try {
-    const stored = window.localStorage.getItem('theme')
+    const stored = window.localStorage.getItem(storageKey)
     return stored === 'light' || stored === 'dark' ? stored : null
   } catch {
     return null
@@ -13,7 +35,7 @@ function readStoredTheme(): Theme | null {
 
 function readSystemTheme(): Theme {
   try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    return window.matchMedia(systemPreference).matches ? 'dark' : 'light'
   } catch {
     return 'dark'
   }
@@ -28,7 +50,8 @@ export function useThemePreference() {
   )
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const mediaQuery = window.matchMedia?.(systemPreference)
+    if (!mediaQuery) return
     const applySystemTheme = () => {
       if (!hasUserTheme) setTheme(mediaQuery.matches ? 'dark' : 'light')
     }
@@ -38,10 +61,12 @@ export function useThemePreference() {
   }, [hasUserTheme])
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.style.colorScheme = theme
     try {
-      if (hasUserTheme) window.localStorage.setItem('theme', theme)
-      else window.localStorage.removeItem('theme')
+      if (hasUserTheme) window.localStorage.setItem(storageKey, theme)
+      else window.localStorage.removeItem(storageKey)
     } catch {
       // Storage can be unavailable in private browsing contexts.
     }

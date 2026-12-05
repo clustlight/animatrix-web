@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { catalogFilterKeys, requestCatalog } from '../../lib/catalog'
+import { catalogFilterKeys, hasMissingTIDFilter, requestCatalog } from '../../lib/catalog'
 import type { CatalogMatch, CatalogPage } from '../../lib/catalog'
 import { TitleGrid } from '../lists/TitleGrid'
 
@@ -20,6 +20,7 @@ export function CatalogResults({
   descending?: boolean
 }) {
   const [params] = useSearchParams()
+  const resultView = hasMissingTIDFilter(params) ? 'season' : view
   const query = new URLSearchParams()
   for (const key of catalogFilterKeys) {
     for (const value of params.getAll(key)) if (value) query.append(key, value)
@@ -29,12 +30,12 @@ export function CatalogResults({
   if (keyword) query.set('q', keyword)
   if (person) query.set('person', String(person))
   if (descending) query.set('sort', 'title_desc')
-  query.set('view', view)
+  query.set('view', resultView)
   return (
     <ResultPages
       key={query.toString()}
       query={query.toString()}
-      view={view}
+      view={resultView}
       groupAppearances={Boolean(person)}
     />
   )
