@@ -1,8 +1,24 @@
-import { useLocation } from 'react-router'
+import { Link, redirect } from 'react-router'
 import { useEffect, useState } from 'react'
 import { SeriesGrid } from '../components/lists/SeriesGrid'
 import type { Series } from '../types'
+import type { Route } from './+types/search'
+import { getBroadcastSearchPath } from '../lib/broadcastPeriod'
 import { getApiBaseUrl } from '../lib/config'
+
+function loadSearch(request: Request) {
+  const keyword = new URL(request.url).searchParams.get('q')?.trim() ?? ''
+  const path = getBroadcastSearchPath(keyword)
+  return path ? redirect(path) : { keyword }
+}
+
+export function loader({ request }: Route.LoaderArgs) {
+  return loadSearch(request)
+}
+
+export function clientLoader({ request }: Route.ClientLoaderArgs) {
+  return loadSearch(request)
+}
 
 async function fetchSeries(keyword: string, signal: AbortSignal): Promise<Series[]> {
   const baseUrl = await getApiBaseUrl()
@@ -49,10 +65,7 @@ function useSeriesSearch(keyword: string) {
   return { seriesList, loading, error }
 }
 
-export default function Search() {
-  const location = useLocation()
-  const queryParams = new URLSearchParams(location.search)
-  const keyword = queryParams.get('q')?.trim() ?? ''
+export default function Search({ loaderData: { keyword } }: Route.ComponentProps) {
   const { seriesList, loading, error } = useSeriesSearch(keyword)
 
   const pageTitle = keyword ? `検索結果: ${keyword} | animatrix` : '検索 | animatrix'
@@ -61,7 +74,11 @@ export default function Search() {
     <main className='flex items-center justify-center'>
       <title>{pageTitle}</title>
       <div className='flex-1 flex flex-col items-center gap-6 min-h-0 mb-10'>
-        <div className='flex items-center w-full max-w-7xl mt-6 px-4'></div>
+        <div className='mt-6 flex w-full max-w-7xl items-center px-4'>
+          <Link to='/anime' className='text-sm text-muted-foreground underline underline-offset-4'>
+            放送時期から探す
+          </Link>
+        </div>
         <SeriesGrid
           seriesList={seriesList}
           loading={loading}

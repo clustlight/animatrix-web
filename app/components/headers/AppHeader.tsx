@@ -6,13 +6,11 @@ export function AppHeader({
   searchValue,
   onSearchChange,
   onSearchKeyDown,
-  theme,
   onToggleTheme
 }: {
   searchValue: string
   onSearchChange: (value: string) => void
   onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
-  theme: 'light' | 'dark'
   onToggleTheme: () => void
 }) {
   return (
@@ -65,7 +63,8 @@ export function AppHeader({
           onClick={onToggleTheme}
           aria-label='Toggle light and dark theme'
         >
-          {theme === 'dark' ? 'Light' : 'Dark'}
+          <span className='dark:hidden'>Dark</span>
+          <span className='hidden dark:inline'>Light</span>
         </button>
       </div>
     </>

@@ -53,9 +53,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   const [searchParams, setSearchParams] = React.useState('')
   const navigate = useNavigate()
-  const { theme, toggleTheme } = useThemePreference()
+  const { toggleTheme } = useThemePreference()
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && searchParams.trim()) {
+    if (
+      event.key === 'Enter' &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
+      searchParams.trim()
+    ) {
       navigate(`/search?q=${encodeURIComponent(searchParams.trim())}`)
     }
   }
@@ -66,7 +71,6 @@ export default function App() {
         searchValue={searchParams}
         onSearchChange={setSearchParams}
         onSearchKeyDown={handleKeyDown}
-        theme={theme}
         onToggleTheme={toggleTheme}
       />
       {/* Main content */}

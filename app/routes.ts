@@ -3,6 +3,7 @@ import { type RouteConfig, index, route } from '@react-router/dev/routes'
 export default [
   index('routes/home.tsx'),
   route('search', 'routes/search.tsx'),
+  route('anime/:year?/:quarter?', 'routes/broadcast.tsx'),
   route('series/:seriesId', 'routes/series.tsx'),
   route('series', 'routes/seriesList.tsx'),
   route('episode/:episodeId', 'routes/episode.tsx')
