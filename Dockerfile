@@ -1,24 +1,22 @@
-FROM node:24-alpine AS development-dependencies-env
-COPY . /app
+FROM node:24-trixie-slim AS development-dependencies-env
 WORKDIR /app
+COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:24-alpine AS production-dependencies-env
-COPY . /app
+FROM node:24-trixie-slim AS production-dependencies-env
 WORKDIR /app
+COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:24-alpine AS build-env
-COPY . /app/
-COPY --from=development-dependencies-env /app/node_modules /app/node_modules
-WORKDIR /app
+FROM development-dependencies-env AS build-env
+COPY . .
 RUN npm run build
 
-
-FROM node:24-alpine
-COPY ./package.json package-lock.json /app/
-COPY --from=production-dependencies-env /app/node_modules /app/node_modules
-COPY --from=build-env /app/build /app/build
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json ./
+COPY --from=production-dependencies-env /app/node_modules ./node_modules
+COPY --from=build-env /app/build ./build
 
-CMD ["npm", "run", "start"]
+CMD ["./node_modules/@react-router/serve/bin.js", "./build/server/index.js"]
