@@ -128,6 +128,12 @@ export default function SeriesList({
           </Link>
           <SyoboiTitleRefresh />
           <Link
+            to='/search/status'
+            className='rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent'
+          >
+            検索インデックスの状態
+          </Link>
+          <Link
             to='/people'
             className='rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent'
           >

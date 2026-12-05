@@ -85,9 +85,15 @@ export default function Search({ loaderData: { keyword } }: Route.ComponentProps
     <main className='flex items-center justify-center'>
       <title>{pageTitle}</title>
       <div className='flex-1 flex flex-col items-center gap-6 min-h-0 mb-10'>
-        <div className='mt-6 flex w-full max-w-7xl items-center px-4'>
+        <div className='mt-6 flex w-full max-w-7xl flex-wrap items-center gap-4 px-4'>
           <Link to='/anime' className='text-sm text-muted-foreground underline underline-offset-4'>
             放送時期から探す
+          </Link>
+          <Link
+            to='/search/status'
+            className='text-sm text-muted-foreground underline underline-offset-4'
+          >
+            検索インデックスの状態
           </Link>
         </div>
         <div className='w-full max-w-7xl px-4'>
