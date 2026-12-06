@@ -1,13 +1,37 @@
 import type { Episode, Season } from '../types'
 import { getApiBaseUrl } from './config'
 import { importSeasonCatalog } from './catalog'
-import { findProgram, mergeDescriptions, titleScore, toNumber } from './syoboiSeasonSync'
+import {
+  findProgram,
+  mergeDescriptions,
+  syoboiRetryTime,
+  titleScore,
+  toNumber
+} from './syoboiSeasonSync'
 import type { ProgramResponse, TitleResponse, TitleResult } from './syoboiSeasonSync'
 
 async function fetchSyoboi<T>(path: string): Promise<T> {
   const baseUrl = await getApiBaseUrl()
   const response = await fetch(`${baseUrl}/v1/syoboi${path}`)
   if (!response.ok) {
+    if (response.status === 429 || response.status === 503) {
+      const retryAfter = Number(response.headers.get('Retry-After'))
+      const retryAt = new Date(Date.now() + retryAfter * 1000)
+      const retry =
+        retryAfter > 0 && Number.isFinite(retryAt.getTime())
+          ? `${syoboiRetryTime.format(retryAt)}（日本時間）以降に再試行してください。`
+          : '時間をおいて再試行してください。'
+      const reason =
+        response.status === 429
+          ? 'しょぼいカレンダーでアクセスが一時的に制限されています。'
+          : 'しょぼいカレンダーを一時的に利用できません。'
+      throw new Error(reason + retry)
+    }
+    if (response.status === 504) {
+      throw new Error(
+        'しょぼいカレンダーの応答がタイムアウトしました。時間をおいて再試行してください。'
+      )
+    }
     throw new Error(`しょぼいカレンダーのデータ取得に失敗しました (${response.status})`)
   }
   return response.json()

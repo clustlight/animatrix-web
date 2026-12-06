@@ -71,13 +71,17 @@ export function SyoboiSeasonSyncPanel({
           {syoboiLoading ? '検索中...' : '検索'}
         </button>
       </div>
-      {syoboiError && <div className='text-red-400 text-xs mb-2'>{syoboiError}</div>}
+      {syoboiError && (
+        <div className='text-red-400 text-xs mb-2' role='alert'>
+          {syoboiError}
+        </div>
+      )}
       <div className='max-h-40 overflow-y-auto mb-2 syoboi-scroll'>
         <style>
           {`\n                .syoboi-scroll::-webkit-scrollbar { width: 6px; background: var(--scrollbar-track); }\n                .syoboi-scroll::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }\n                .syoboi-scroll::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }\n                .syoboi-scroll::-webkit-scrollbar-track { background: var(--scrollbar-track); }\n              `}
         </style>
         <ul>
-          {syoboiSearched && syoboiResults.length === 0 && !syoboiLoading && (
+          {syoboiSearched && syoboiResults.length === 0 && !syoboiLoading && !syoboiError && (
             <li className='text-muted-foreground text-xs text-center py-2'>検索結果なし</li>
           )}
           {syoboiResults.map(item => (

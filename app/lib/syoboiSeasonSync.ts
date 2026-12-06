@@ -36,6 +36,15 @@ export type TitleResult = {
   score: number
 }
 
+export const syoboiRetryTime = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit'
+})
+
 function normalize(value: string) {
   return value.toLowerCase().replace(/[\s\u3000\-_.!・()\[\]{}'">]/g, '')
 }
