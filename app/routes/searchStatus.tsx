@@ -6,7 +6,6 @@ const states = {
   ready: { label: '同期済み', tone: 'text-emerald-700 dark:text-emerald-400' },
   syncing: { label: '同期中', tone: 'text-blue-700 dark:text-blue-400' },
   building: { label: 'インデックスを準備中', tone: 'text-blue-700 dark:text-blue-400' },
-  disabled: { label: '無効', tone: 'text-muted-foreground' },
   sync_error: { label: '同期エラー', tone: 'text-destructive' },
   unavailable: { label: '利用不可', tone: 'text-destructive' }
 }
@@ -118,27 +117,18 @@ export default function SearchStatus() {
           <p className={`text-lg font-semibold ${current.tone}`} role='status'>
             {status.issue === 'queue_unavailable' ? '同期状況を確認できません' : current.label}
           </p>
-          {status.state === 'disabled' && (
-            <p className='mt-2 text-sm text-muted-foreground'>
-              従来のタイトル検索を使用しています。
-            </p>
-          )}
           {status.issue && (
             <p className='mt-2 text-sm text-muted-foreground'>{issues[status.issue]}</p>
           )}
           <dl className='mt-4 divide-y divide-border text-sm'>
-            {status.state !== 'disabled' && (
-              <>
-                <Detail label='インデックス'>{status.index_name}</Detail>
-                <Detail label='検索可能なドキュメント'>
-                  {documentCount(status.indexed_documents)}
-                </Detail>
-                <Detail label='同期待ち'>{documentCount(status.pending_documents)}</Detail>
-                <Detail label='最終同期'>{statusTime(status.last_synced_at)}</Detail>
-                {status.last_sync_error_at && (
-                  <Detail label='最後の同期エラー'>{statusTime(status.last_sync_error_at)}</Detail>
-                )}
-              </>
+            <Detail label='インデックス'>{status.index_name}</Detail>
+            <Detail label='検索可能なドキュメント'>
+              {documentCount(status.indexed_documents)}
+            </Detail>
+            <Detail label='同期待ち'>{documentCount(status.pending_documents)}</Detail>
+            <Detail label='最終同期'>{statusTime(status.last_synced_at)}</Detail>
+            {status.last_sync_error_at && (
+              <Detail label='最後の同期エラー'>{statusTime(status.last_sync_error_at)}</Detail>
             )}
             <Detail label='確認時刻'>{statusTime(status.checked_at)}</Detail>
           </dl>
