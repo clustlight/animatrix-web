@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { Season } from '../types'
 import { getApiBaseUrl } from '../lib/config'
+import { queueMediaDeletion } from '../lib/mediaDeletions'
+import type { MediaCredential } from '../lib/mediaAuth'
 import { useToast } from '../components/providers/ToastProvider'
 
 export function useEpisodeActions({
@@ -13,13 +15,18 @@ export function useEpisodeActions({
 }) {
   const { showToast } = useToast()
   const deleteEpisode = useCallback(
-    async (episodeId: string, episodeTitle?: string) => {
-      const baseUrl = await getApiBaseUrl()
-      const response = await fetch(`${baseUrl}/v1/episode/${episodeId}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      if (!response.ok) showToast('エピソード削除に失敗しました', 'error')
+    async (episodeId: string, episodeTitle?: string, token?: MediaCredential) => {
+      let jobId: number | undefined
+      if (token) {
+        jobId = (await queueMediaDeletion('episode', episodeId, token)).id
+      } else {
+        const baseUrl = await getApiBaseUrl()
+        const response = await fetch(baseUrl + '/v1/episode/' + encodeURIComponent(episodeId), {
+          method: 'DELETE'
+        })
+        if (!response.ok)
+          throw new Error('エピソードの削除に失敗しました (' + response.status + ')')
+      }
       setSeasons(previous =>
         previous.map(season =>
           season.season_id === editSeasonId
@@ -30,7 +37,12 @@ export function useEpisodeActions({
             : season
         )
       )
-      showToast(`${episodeTitle ?? ''} を削除しました`, 'success')
+      showToast(
+        jobId
+          ? '実ファイルの削除を受け付けました (ジョブ ' + jobId + ')'
+          : (episodeTitle ?? 'エピソード') + 'をカタログから削除しました',
+        'success'
+      )
     },
     [editSeasonId, setSeasons, showToast]
   )
