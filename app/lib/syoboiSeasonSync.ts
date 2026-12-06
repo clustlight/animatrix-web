@@ -12,17 +12,7 @@ export type TitleItem = {
   Comment?: string
 }
 export type TitleResponse = { Titles?: Record<string, TitleItem> | null }
-export type Program = {
-  Count?: string | number
-  StTime?: string | number
-  SubTitle?: string
-  SubTitle2?: string
-  ProgComment?: string
-}
-export type ProgramResponse = {
-  Programs?: Record<string, Program> | Program[] | null
-  SubTitles?: Record<string, Record<string, string>> | null
-}
+export type EpisodeBroadcast = { timestamp: string; description?: string }
 export type TitleResult = {
   tid: number
   title: string
@@ -65,18 +55,6 @@ export function titleScore(query: string, result: TitleResult) {
 
 export function toNumber(value?: string) {
   return value ? Number(value) : 0
-}
-
-export function findProgram(data: ProgramResponse, expectedCount: number): Program | null {
-  if (!data.Programs) return null
-  const allPrograms = Array.isArray(data.Programs) ? data.Programs : Object.values(data.Programs)
-  const candidates = allPrograms.filter(program => {
-    const startTime = Number(program.StTime)
-    return program.StTime !== undefined && Number.isFinite(startTime) && startTime > 0
-  })
-  const matchingCount = candidates.find(program => Number(program.Count) === expectedCount)
-  if (matchingCount) return matchingCount
-  return candidates.some(program => program.Count !== undefined) ? null : (candidates[0] ?? null)
 }
 
 type Section = { title: string | null; body: string[] }

@@ -1,14 +1,8 @@
 import type { Episode, Season } from '../types'
 import { getApiBaseUrl } from './config'
 import { importSeasonCatalog } from './catalog'
-import {
-  findProgram,
-  mergeDescriptions,
-  syoboiRetryTime,
-  titleScore,
-  toNumber
-} from './syoboiSeasonSync'
-import type { ProgramResponse, TitleResponse, TitleResult } from './syoboiSeasonSync'
+import { mergeDescriptions, syoboiRetryTime, titleScore, toNumber } from './syoboiSeasonSync'
+import type { EpisodeBroadcast, TitleResponse, TitleResult } from './syoboiSeasonSync'
 
 async function fetchSyoboi<T>(path: string): Promise<T> {
   const baseUrl = await getApiBaseUrl()
@@ -24,7 +18,7 @@ async function fetchSyoboi<T>(path: string): Promise<T> {
       const reason =
         response.status === 429
           ? 'しょぼいカレンダーでアクセスが一時的に制限されています。'
-          : 'しょぼいカレンダーを一時的に利用できません。'
+          : 'しょぼいカレンダー連携が混み合っているか、一時的に利用できません。'
       throw new Error(reason + retry)
     }
     if (response.status === 504) {
@@ -147,27 +141,24 @@ export async function syncSyoboiEpisodeSchedule({
     throw new Error('指定した開始話数以降に転写できるエピソードがありません')
   }
 
-  for (const [index, episode] of eligibleEpisodes.entries()) {
-    onProgress(Math.round(((index + 1) / eligibleEpisodes.length) * 100))
-    const relativeCount = episode.episode_number - startEpisodeNumber + 1
-    const counts = [...new Set([episode.episode_number, relativeCount])]
-    let payload: { timestamp: string; description?: string } | undefined
-    for (const count of counts) {
-      const data = await fetchSyoboi<ProgramResponse>(`/titles/${tid}/programs?count=${count}`)
-      const program = findProgram(data, count)
-      if (!program) continue
-      const description =
-        program.ProgComment?.trim() ||
-        program.SubTitle2?.trim() ||
-        data.SubTitles?.[tid]?.[count]?.trim() ||
-        program.SubTitle?.trim() ||
-        undefined
-      payload = {
-        timestamp: new Date(Number(program.StTime) * 1000).toISOString(),
-        description
-      }
-      break
-    }
+  const mappings = eligibleEpisodes.map(episode => ({
+    episode,
+    counts: [...new Set([episode.episode_number, episode.episode_number - startEpisodeNumber + 1])]
+  }))
+  const counts = [...new Set(mappings.flatMap(mapping => mapping.counts))].sort((a, b) => a - b)
+  const broadcasts: Record<string, EpisodeBroadcast> = {}
+  const countsPerRequest = 48
+  for (let offset = 0; offset < counts.length; offset += countsPerRequest) {
+    const batch = counts.slice(offset, offset + countsPerRequest).join(',')
+    Object.assign(
+      broadcasts,
+      await fetchSyoboi<Record<string, EpisodeBroadcast>>(`/titles/${tid}/programs?counts=${batch}`)
+    )
+  }
+
+  for (const [index, { episode, counts }] of mappings.entries()) {
+    onProgress(Math.round(((index + 1) / mappings.length) * 100))
+    const payload = counts.map(count => broadcasts[count]).find(Boolean)
     if (!payload) {
       missingProgramCount += 1
       missingMappings.push(`${episode.episode_number}→${counts.join('/')}`)

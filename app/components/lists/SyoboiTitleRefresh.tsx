@@ -4,6 +4,7 @@ import { syoboiRetryTime } from '../../lib/syoboiSeasonSync'
 
 type RefreshStatus = {
   job_id?: number
+  discovering?: boolean
   status: 'idle' | 'running' | 'completed' | 'failed' | 'canceled'
   total: number
   processed: number
@@ -41,6 +42,7 @@ function refreshMessage(refresh: RefreshStatus | null) {
     startAt > Date.now() ? ` · 次回開始 ${syoboiRetryTime.format(startAt)}（日本時間）` : ''
   switch (refresh.status) {
     case 'running':
+      if (refresh.discovering) return `更新対象を確認中…${retryLabel}`
       return `取得済み ${refresh.processed} / ${refresh.total} 件（TID）${retryLabel}`
     case 'completed':
       return refresh.updated_seasons === 0
